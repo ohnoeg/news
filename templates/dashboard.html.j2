@@ -65,20 +65,23 @@
   .topbar-inner {
     max-width: 1500px;
     margin: 0 auto;
-    padding: 14px clamp(16px, 3vw, 44px);
+    padding: 12px clamp(16px, 3vw, 44px);
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
+    align-items: center;
+    gap: 14px;
   }
+  .mascot { flex: none; display: block; }
+  .topbar .titles { display: flex; flex-direction: column; }
   .topbar h1 {
     margin: 0;
     color: var(--ink);
-    font-size: 1.2rem;
+    font-size: 1.22rem;
     font-weight: 800;
     letter-spacing: -0.02em;
   }
+  .topbar .greet { color: var(--muted); font-size: 0.8rem; }
   .topbar .dateline {
+    margin-left: auto;
     color: var(--muted);
     font-size: 0.84rem;
     white-space: nowrap;
@@ -126,12 +129,11 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
     gap: 18px;
-    align-items: start;
+    align-items: stretch;
   }
-  /* lead card: a wider "headline" tile on roomy screens */
   @media (min-width: 1080px) {
     .card.lead { grid-column: span 2; }
-    .card.lead .card-title { font-size: 1.35rem; }
+    .card.lead .card-title { font-size: 1.32rem; -webkit-line-clamp: 3; }
   }
 
   .card {
@@ -155,18 +157,46 @@
   .card-title {
     margin: 0;
     color: var(--ink);
-    font-size: 1.1rem;
+    font-size: 1.08rem;
     font-weight: 700;
     line-height: 1.4;
     letter-spacing: -0.01em;
-    text-wrap: balance;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
   .card-summary {
     margin: 0;
     color: var(--body);
     font-size: 0.96rem;
-    line-height: 1.68;
+    line-height: 1.66;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
   }
+  /* expanded state removes the clamp so the full text shows */
+  .card.expanded .card-title,
+  .card.expanded .card-summary {
+    -webkit-line-clamp: unset;
+    overflow: visible;
+    display: block;
+  }
+
+  .expand-btn {
+    align-self: flex-start;
+    margin: -2px 0 0;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .expand-btn:hover, .expand-btn:focus-visible { text-decoration: underline; }
 
   .limited-marker {
     display: inline-block;
@@ -195,10 +225,7 @@
     padding: 3px 10px;
     white-space: nowrap;
   }
-  .card-time {
-    color: var(--muted);
-    font-size: 0.8rem;
-  }
+  .card-time { color: var(--muted); font-size: 0.8rem; }
   .card-link {
     margin-left: auto;
     color: var(--accent);
@@ -207,8 +234,7 @@
     font-weight: 700;
     white-space: nowrap;
   }
-  .card-link:hover,
-  .card-link:focus { text-decoration: underline; }
+  .card-link:hover, .card-link:focus { text-decoration: underline; }
 
   .empty {
     grid-column: 1 / -1;
@@ -221,7 +247,6 @@
     font-size: 0.98rem;
   }
 
-  /* ---- source-status footer ---- */
   .status {
     margin-top: 44px;
     padding: 16px 20px;
@@ -243,7 +268,20 @@
 
 <div class="topbar">
   <div class="topbar-inner">
-    <h1>오늘의 소식</h1>
+    <svg class="mascot" viewBox="0 0 64 64" width="46" height="46" role="img" aria-label="오늘의 소식 도우미">
+      <circle cx="32" cy="32" r="32" fill="#dbe4ff"/>
+      <path d="M11 61 q0-15 21-15 q21 0 21 15 z" fill="#2b59c3"/>
+      <rect x="27" y="37" width="10" height="9" rx="3" fill="#e9b98d"/>
+      <circle cx="32" cy="27" r="13" fill="#f1c7a1"/>
+      <path d="M18 27 q1-14 14-14 q13 0 14 14 q-5-7-14-7 q-9 0-14 7z" fill="#2a2a33"/>
+      <circle cx="27" cy="27" r="1.7" fill="#2a2a33"/>
+      <circle cx="37" cy="27" r="1.7" fill="#2a2a33"/>
+      <path d="M27 32 q5 4 10 0" stroke="#9a5b3a" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div class="titles">
+      <h1>오늘의 소식</h1>
+      <span class="greet">좋은 아침이에요 — 오늘의 소식을 모아왔어요</span>
+    </div>
     <span class="dateline">{{ generated_date }} · 갱신 {{ generated_time }}</span>
   </div>
 </div>
@@ -264,6 +302,7 @@
         <article class="card{% if loop.first %} lead{% endif %}">
           <h3 class="card-title">{{ item.title }}</h3>
           <p class="card-summary">{{ item.summary }}</p>
+          <button type="button" class="expand-btn" hidden>펼쳐보기</button>
           {% if item.summary_limited %}
           <span class="limited-marker">요약 근거 제한</span>
           {% endif %}
@@ -295,5 +334,24 @@
   </footer>
   {% endif %}
 </div>
+
+<script>
+  // Show "펼쳐보기/접기" only on cards whose title or summary is actually clipped.
+  document.querySelectorAll(".card").forEach(function (card) {
+    var btn = card.querySelector(".expand-btn");
+    if (!btn) return;
+    var clipped = card.querySelectorAll(".card-title, .card-summary");
+    var overflow = false;
+    clipped.forEach(function (el) {
+      if (el.scrollHeight - el.clientHeight > 3) overflow = true;
+    });
+    if (!overflow) return;            // text fits → no button needed
+    btn.hidden = false;
+    btn.addEventListener("click", function () {
+      var open = card.classList.toggle("expanded");
+      btn.textContent = open ? "접기" : "펼쳐보기";
+    });
+  });
+</script>
 </body>
 </html>
