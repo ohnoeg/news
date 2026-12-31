@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ subject }}</title>
+</head>
+<body style="margin:0; padding:0; background:#f6f5f2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; color:#1d1d1f;">
+<div style="max-width:600px; margin:0 auto; padding:24px 20px;">
+  <h1 style="font-size:1.3rem; margin:0 0 4px 0;">오늘의 소식</h1>
+  <p style="margin:0 0 20px 0; color:#6b6b70; font-size:0.9rem;">{{ generated_date }}</p>
+
+  {% for section in sections %}
+  <div style="margin-top:24px;">
+    <h2 style="font-size:1.05rem; margin:0 0 10px 0; padding-bottom:6px; border-bottom:2px solid #a8562c; display:inline-block;">{{ section.title }}</h2>
+    {% if section.items %}
+    <ul style="margin:0; padding-left:20px;">
+      {% for item in section.items %}
+      <li style="margin-bottom:8px; line-height:1.5;">{{ item.title }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p style="margin:0; color:#6b6b70;">오늘 소식 없음</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <p style="margin-top:32px;">
+    <a href="{{ dashboard_url }}" style="color:#a8562c; font-weight:600; text-decoration:none;">웹에서 요약까지 보기 →</a>
+  </p>
+</div>
+</body>
+</html>
