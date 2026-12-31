@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Fixture Feed OK</title>
+    <link>https://example.com/</link>
+    <description>Fixture feed for collect_section tests</description>
+
+    <item>
+      <title>Item 1 - 1h ago</title>
+      <link>https://example.com/item1</link>
+      <guid>https://example.com/item1</guid>
+      <pubDate>Thu, 31 Dec 2026 11:00:00 +0900</pubDate>
+      <description>Summary of item 1</description>
+    </item>
+
+    <item>
+      <title>Item 2 - 2h ago</title>
+      <link>https://example.com/item2</link>
+      <guid>https://example.com/item2</guid>
+      <pubDate>Thu, 31 Dec 2026 10:00:00 +0900</pubDate>
+      <description>Summary of item 2</description>
+    </item>
+
+    <item>
+      <title>Item 3 - 3h ago</title>
+      <link>https://example.com/item3</link>
+      <guid>https://example.com/item3</guid>
+      <pubDate>Thu, 31 Dec 2026 09:00:00 +0900</pubDate>
+      <description>Summary of item 3</description>
+    </item>
+
+    <item>
+      <title>Item 4 - 4h ago</title>
+      <link>https://example.com/item4</link>
+      <guid>https://example.com/item4</guid>
+      <pubDate>Thu, 31 Dec 2026 08:00:00 +0900</pubDate>
+      <description>Summary of item 4</description>
+    </item>
+
+    <item>
+      <title>Item 5 - 5h ago</title>
+      <link>https://example.com/item5</link>
+      <guid>https://example.com/item5</guid>
+      <pubDate>Thu, 31 Dec 2026 07:00:00 +0900</pubDate>
+      <description>Summary of item 5</description>
+    </item>
+
+    <item>
+      <title>Item 6 - 6h ago</title>
+      <link>https://example.com/item6</link>
+      <guid>https://example.com/item6</guid>
+      <pubDate>Thu, 31 Dec 2026 06:00:00 +0900</pubDate>
+      <description>Summary of item 6</description>
+    </item>
+
+    <item>
+      <title>Item 7 - 7h ago</title>
+      <link>https://example.com/item7</link>
+      <guid>https://example.com/item7</guid>
+      <pubDate>Thu, 31 Dec 2026 05:00:00 +0900</pubDate>
+      <description>Summary of item 7</description>
+    </item>
+
+    <item>
+      <title>Item 1 duplicate - 0.5h ago, same URL as Item 1</title>
+      <link>https://example.com/item1</link>
+      <guid>https://example.com/item1-dup</guid>
+      <pubDate>Thu, 31 Dec 2026 11:30:00 +0900</pubDate>
+      <description>Duplicate of item 1 by URL</description>
+    </item>
+
+    <item>
+      <title>Item Old - 25h ago, must be dropped</title>
+      <link>https://example.com/item-old</link>
+      <guid>https://example.com/item-old</guid>
+      <pubDate>Wed, 30 Dec 2026 11:00:00 +0900</pubDate>
+      <description>Too old, should be filtered out</description>
+    </item>
+
+  </channel>
+</rss>

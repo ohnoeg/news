@@ -1,0 +1,4 @@
+This is not a valid RSS/XML feed at all. {{{ <<< >>> ???
+It should trigger feedparser's bozo flag and yield zero usable entries,
+so collect_section must catch this and mark the source as failed
+without raising and without affecting other sources.
