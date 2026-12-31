@@ -4,3 +4,7 @@ __pycache__/
 .venv/
 public/
 .superpowers/
+
+# stray screenshots dropped in the repo root
+/2026-*.png
+/20[0-9][0-9]-*.png
