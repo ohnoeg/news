@@ -30,11 +30,13 @@ news:
     url: "https://www.chosun.com/arc/outboundfeeds/rss/?outputType=xml"
 
 entertainment:
+  # 연예인(아이돌·배우·가수·방송) 중심 피드만 사용. '문화(전시·공연·출판)'
+  # 성격의 피드는 제외한다. 모두 httpx+feedparser로 항목 파싱을 확인한 것.
   - name: 연합뉴스 연예
     url: "https://www.yna.co.kr/rss/entertainment.xml"
   - name: SBS 연예
     url: "https://news.sbs.co.kr/news/SectionRssFeed.do?sectionId=03&plink=RSSREADER"
-  - name: 한겨레 문화
-    url: "https://www.hani.co.kr/rss/culture/"
   - name: 뉴시스 연예
-    url: "https://newsis.com/RSS/entertain.xml"
+    url: "https://www.newsis.com/RSS/entertain.xml"
+  - name: 한국경제 연예
+    url: "https://www.hankyung.com/feed/entertainment"
