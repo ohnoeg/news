@@ -7,14 +7,16 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #f7f8fa;
-    --ink: #15171c;
-    --body: #33373f;
-    --muted: #767b85;
-    --rule: #e4e7ec;
-    --rule-strong: #cfd4dc;
-    /* per-section accents (overridden by [data-key] below) */
+    --bg: #eef0f4;
+    --surface: #ffffff;
+    --ink: #14161b;
+    --body: #3a3f49;
+    --muted: #767c88;
+    --border: #e2e5ea;
+    --shadow: 0 1px 2px rgba(20,22,27,.04);
+    --shadow-hover: 0 10px 28px rgba(20,22,27,.12);
     --accent: #2b59c3;
+    --accent-ink: #ffffff;
   }
 
   .section[data-key="marketing"]     { --accent: #0e8a6b; }
@@ -23,17 +25,19 @@
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #121317;
-      --ink: #f0f1f3;
-      --body: #c6c9d0;
-      --muted: #8b909a;
-      --rule: #272a31;
-      --rule-strong: #3a3e47;
-      --accent: #6f92f0;
+      --bg: #0e0f13;
+      --surface: #191b21;
+      --ink: #f1f2f5;
+      --body: #c3c7cf;
+      --muted: #868c98;
+      --border: #2a2d35;
+      --shadow: 0 1px 2px rgba(0,0,0,.4);
+      --shadow-hover: 0 12px 30px rgba(0,0,0,.55);
+      --accent-ink: #0e0f13;
     }
-    .section[data-key="marketing"]     { --accent: #3fc79d; }
-    .section[data-key="news"]          { --accent: #7aa0f5; }
-    .section[data-key="entertainment"] { --accent: #f07ab0; }
+    .section[data-key="marketing"]     { --accent: #39c79b; }
+    .section[data-key="news"]          { --accent: #6f96f2; }
+    .section[data-key="entertainment"] { --accent: #ee73ac; }
   }
 
   * { box-sizing: border-box; }
@@ -44,188 +48,230 @@
     color: var(--body);
     font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR",
       "Malgun Gothic", system-ui, -apple-system, sans-serif;
-    line-height: 1.7;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
-  .wrap {
-    max-width: 660px;
+  /* ---- sticky top bar ---- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: saturate(140%) blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1500px;
     margin: 0 auto;
-    padding: 0 22px;
-  }
-
-  /* ---- masthead ---- */
-  .masthead {
-    padding: 44px 0 20px;
-    border-bottom: 1px solid var(--rule-strong);
-  }
-  .masthead h1 {
-    margin: 0;
-    color: var(--ink);
-    font-size: 2rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-  }
-  .masthead .dateline {
-    margin: 8px 0 0;
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-
-  /* ---- section ---- */
-  .section { padding: 34px 0 6px; }
-
-  .section-head {
+    padding: 14px clamp(16px, 3vw, 44px);
     display: flex;
     align-items: baseline;
-    gap: 10px;
-    margin: 0 0 4px;
+    justify-content: space-between;
+    gap: 16px;
   }
-  .section-head h2 {
+  .topbar h1 {
     margin: 0;
-    color: var(--accent);
-    font-size: 1.28rem;
+    color: var(--ink);
+    font-size: 1.2rem;
     font-weight: 800;
     letter-spacing: -0.02em;
   }
-  .section-head .count {
+  .topbar .dateline {
     color: var(--muted);
-    font-size: 0.86rem;
-    font-weight: 600;
-  }
-  .section-rule {
-    height: 3px;
-    background: var(--accent);
-    border-radius: 2px;
-    width: 34px;
-    margin: 0 0 8px;
+    font-size: 0.84rem;
+    white-space: nowrap;
   }
 
-  /* ---- article list ---- */
-  .article {
-    padding: 22px 0;
-    border-bottom: 1px solid var(--rule);
+  .wrap {
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 8px clamp(16px, 3vw, 44px) 64px;
   }
-  .article:last-child { border-bottom: 0; }
 
-  .article-title {
-    margin: 0 0 7px;
+  /* ---- section ---- */
+  .section { margin-top: 40px; }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--accent);
+  }
+  .section-head h2 {
+    margin: 0;
     color: var(--ink);
-    font-size: 1.12rem;
-    font-weight: 700;
-    line-height: 1.42;
-    letter-spacing: -0.01em;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
   }
-  .article-summary {
+  .section-head .dot {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex: none;
+  }
+  .section-head .count {
+    margin-left: auto;
+    color: var(--accent);
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  /* ---- card grid (full width, responsive) ---- */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+  /* lead card: a wider "headline" tile on roomy screens */
+  @media (min-width: 1080px) {
+    .card.lead { grid-column: span 2; }
+    .card.lead .card-title { font-size: 1.35rem; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--shadow);
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+  .card:hover,
+  .card:focus-within {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--accent);
+  }
+
+  .card-title {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .card-summary {
     margin: 0;
     color: var(--body);
-    font-size: 1rem;
-    line-height: 1.72;
+    font-size: 0.96rem;
+    line-height: 1.68;
   }
 
   .limited-marker {
     display: inline-block;
-    margin: 8px 0 0;
-    font-size: 0.74rem;
+    align-self: flex-start;
+    font-size: 0.72rem;
     font-weight: 600;
     color: var(--muted);
-    border: 1px solid var(--rule-strong);
+    border: 1px solid var(--border);
     border-radius: 999px;
     padding: 1px 9px;
   }
 
-  .article-meta {
+  .card-foot {
+    margin-top: auto;
+    padding-top: 6px;
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 12px;
+    align-items: center;
+    gap: 10px;
   }
-  .article-source {
-    color: var(--ink);
-    font-size: 0.82rem;
-    font-weight: 600;
+  .source-chip {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-radius: 999px;
+    padding: 3px 10px;
+    white-space: nowrap;
   }
-  .article-time {
+  .card-time {
     color: var(--muted);
-    font-size: 0.82rem;
-    margin-left: 8px;
-    font-weight: 400;
+    font-size: 0.8rem;
   }
-  .article-link {
+  .card-link {
+    margin-left: auto;
     color: var(--accent);
     text-decoration: none;
-    font-size: 0.86rem;
+    font-size: 0.84rem;
     font-weight: 700;
     white-space: nowrap;
-    border-bottom: 1.5px solid transparent;
-    padding-bottom: 1px;
   }
-  .article-link:hover,
-  .article-link:focus { border-bottom-color: var(--accent); }
+  .card-link:hover,
+  .card-link:focus { text-decoration: underline; }
 
   .empty {
+    grid-column: 1 / -1;
     color: var(--muted);
-    font-size: 0.96rem;
-    padding: 18px 0 24px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    text-align: center;
+    font-size: 0.98rem;
   }
 
   /* ---- source-status footer ---- */
   .status {
-    margin: 36px 0 56px;
-    padding: 16px 18px;
-    border: 1px solid var(--rule);
-    border-left: 3px solid var(--rule-strong);
-    border-radius: 8px;
-    background: transparent;
+    margin-top: 44px;
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
   }
-  .status h2 {
-    margin: 0 0 8px;
-    color: var(--ink);
-    font-size: 0.9rem;
-    font-weight: 700;
-  }
+  .status h2 { margin: 0 0 8px; color: var(--ink); font-size: 0.92rem; font-weight: 700; }
   .status ul { margin: 0; padding-left: 18px; }
-  .status li {
-    color: var(--muted);
-    font-size: 0.86rem;
-    margin-bottom: 3px;
+  .status li { color: var(--muted); font-size: 0.86rem; margin-bottom: 3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card { transition: none; }
+    .card:hover, .card:focus-within { transform: none; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <header class="masthead">
+<div class="topbar">
+  <div class="topbar-inner">
     <h1>오늘의 소식</h1>
-    <p class="dateline">{{ generated_date }} · 갱신 {{ generated_time }}</p>
-  </header>
+    <span class="dateline">{{ generated_date }} · 갱신 {{ generated_time }}</span>
+  </div>
+</div>
 
+<div class="wrap">
   <main>
   {% for section in sections %}
     <section class="section" data-key="{{ section.key }}" id="section-{{ section.key }}">
       <div class="section-head">
+        <span class="dot"></span>
         <h2>{{ section.title }}</h2>
         {% if section.items %}<span class="count">{{ section.items | length }}건</span>{% endif %}
       </div>
-      <div class="section-rule"></div>
 
+      <div class="card-grid">
       {% if section.items %}
         {% for item in section.items %}
-        <article class="article">
-          <h3 class="article-title">{{ item.title }}</h3>
-          <p class="article-summary">{{ item.summary }}</p>
+        <article class="card{% if loop.first %} lead{% endif %}">
+          <h3 class="card-title">{{ item.title }}</h3>
+          <p class="card-summary">{{ item.summary }}</p>
           {% if item.summary_limited %}
           <span class="limited-marker">요약 근거 제한</span>
           {% endif %}
-          <div class="article-meta">
-            <span>
-              <span class="article-source">{{ item.source }}</span>
-              <span class="article-time">{{ item.published | kst_time }}</span>
-            </span>
+          <div class="card-foot">
+            <span class="source-chip">{{ item.source }}</span>
+            <span class="card-time">{{ item.published | kst_time }}</span>
             {% if item.url %}
-            <a class="article-link" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">원문 보기</a>
+            <a class="card-link" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">원문 보기</a>
             {% endif %}
           </div>
         </article>
@@ -233,6 +279,7 @@
       {% else %}
         <p class="empty">오늘 수집된 소식이 없습니다. 내일 아침 다시 채워집니다.</p>
       {% endif %}
+      </div>
     </section>
   {% endfor %}
   </main>
@@ -247,7 +294,6 @@
     </ul>
   </footer>
   {% endif %}
-
 </div>
 </body>
 </html>
