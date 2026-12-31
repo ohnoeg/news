@@ -137,3 +137,26 @@ def test_fetch_exception_marks_source_failed():
 
     assert by_name["Good Source"].ok is True
     assert by_name["Good Source"].item_count == 7
+
+
+def test_malformed_source_dict_marks_source_failed():
+    # Source entry missing the required "url" key must not raise a KeyError out of
+    # the run; it degrades to ok=False and the valid source still comes through.
+    sources = [
+        {"name": "Missing URL Source"},  # no "url" key
+        {"name": "Good Source", "url": GOOD_URL},
+    ]
+    fetch = make_fetch({GOOD_URL: FEED_OK})
+
+    items, statuses = collect_section(sources, "news", NOW_KST, limit=100, fetch=fetch)
+
+    assert len(items) == 7
+    assert all(item.source == "Good Source" for item in items)
+
+    by_name = {status.name: status for status in statuses}
+    assert by_name["Missing URL Source"].ok is False
+    assert by_name["Missing URL Source"].error is not None
+    assert by_name["Missing URL Source"].item_count == 0
+
+    assert by_name["Good Source"].ok is True
+    assert by_name["Good Source"].item_count == 7

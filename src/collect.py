@@ -6,6 +6,7 @@ All "now"/"published" timestamps are handled in KST (Asia/Seoul), never UTC.
 from __future__ import annotations
 
 import calendar
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 from zoneinfo import ZoneInfo
@@ -15,6 +16,8 @@ import feedparser
 from src.models import Item, SourceStatus
 
 KST = ZoneInfo("Asia/Seoul")
+
+logger = logging.getLogger(__name__)
 
 
 def _struct_time_to_kst(struct_time) -> datetime | None:
@@ -40,10 +43,17 @@ def _parse_source(
 ) -> tuple[list[Item], SourceStatus]:
     """Fetch + parse a single source. Never raises: failures become SourceStatus(ok=False)."""
 
-    name = source["name"]
-    url = source["url"]
+    # Read the source name up front only for error-labelling; a missing key is
+    # tolerated here (falls back) and surfaces as a failed status below, never as
+    # a KeyError escaping the run.
+    name = source.get("name", "<unknown>")
 
     try:
+        # Key access lives inside the try so a malformed source entry (missing
+        # "name"/"url") degrades to SourceStatus(ok=False) like any other failure.
+        name = source["name"]
+        url = source["url"]
+
         raw = fetch(url)
         feed = feedparser.parse(raw)
 
@@ -52,9 +62,13 @@ def _parse_source(
 
         cutoff = now_kst - timedelta(hours=24)
         items: list[Item] = []
+        skipped_no_date = 0
         for entry in feed.entries:
             published = _entry_published(entry)
-            if published is None or published < cutoff:
+            if published is None:
+                skipped_no_date += 1
+                continue
+            if published < cutoff:
                 continue
             items.append(
                 Item(
@@ -65,6 +79,14 @@ def _parse_source(
                     published=published,
                     raw_summary=_entry_summary(entry),
                 )
+            )
+
+        if skipped_no_date:
+            logger.warning(
+                "Source %r: skipped %d entr%s with missing/unparseable publish dates",
+                name,
+                skipped_no_date,
+                "y" if skipped_no_date == 1 else "ies",
             )
 
         return items, SourceStatus(
