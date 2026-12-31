@@ -4,259 +4,206 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>오늘의 소식 · {{ generated_date }}</title>
+{% set emojis = {"marketing": "📣", "news": "📰", "entertainment": "🎬"} %}
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #eef0f4;
+    --bg: #eef1f7;
     --surface: #ffffff;
-    --ink: #14161b;
-    --body: #3a3f49;
-    --muted: #767c88;
-    --border: #e2e5ea;
-    --shadow: 0 1px 2px rgba(20,22,27,.04);
-    --shadow-hover: 0 10px 28px rgba(20,22,27,.12);
-    --accent: #2b59c3;
+    --hero: #e7edff;
+    --ink: #171920;
+    --body: #3d424d;
+    --muted: #7a808c;
+    --border: #e4e8ef;
+    --brand: #4263eb;
+    --side-bg: #1f2947;
+    --side-bg-2: #2b3760;
+    --side-text: #c3cadd;
+    --side-active: #ffffff;
+    --shadow: 0 1px 3px rgba(23,25,32,.05);
+    --shadow-hover: 0 12px 30px rgba(23,25,32,.13);
+    --accent: #4263eb;
     --accent-ink: #ffffff;
   }
-
-  .section[data-key="marketing"]     { --accent: #0e8a6b; }
-  .section[data-key="news"]          { --accent: #2b59c3; }
-  .section[data-key="entertainment"] { --accent: #c23f78; }
+  .section[data-key="marketing"],  .tab[data-target="marketing"]     { --accent: #0e8a6b; }
+  .section[data-key="news"],        .tab[data-target="news"]          { --accent: #2b59c3; }
+  .section[data-key="entertainment"], .tab[data-target="entertainment"] { --accent: #c23f78; }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0e0f13;
-      --surface: #191b21;
-      --ink: #f1f2f5;
-      --body: #c3c7cf;
-      --muted: #868c98;
-      --border: #2a2d35;
-      --shadow: 0 1px 2px rgba(0,0,0,.4);
-      --shadow-hover: 0 12px 30px rgba(0,0,0,.55);
+      --bg: #0e0f13; --surface: #191b21; --hero: #1a2140;
+      --ink: #f1f2f5; --body: #c6c9d0; --muted: #868c98; --border: #2a2d35;
+      --brand: #6f8ff5; --side-bg: #161c30; --side-bg-2: #26304f; --side-text: #aeb6cc;
+      --shadow: 0 1px 3px rgba(0,0,0,.4); --shadow-hover: 0 14px 32px rgba(0,0,0,.6);
       --accent-ink: #0e0f13;
     }
-    .section[data-key="marketing"]     { --accent: #39c79b; }
-    .section[data-key="news"]          { --accent: #6f96f2; }
-    .section[data-key="entertainment"] { --accent: #ee73ac; }
+    .section[data-key="marketing"], .tab[data-target="marketing"]      { --accent: #39c79b; }
+    .section[data-key="news"], .tab[data-target="news"]                { --accent: #6f96f2; }
+    .section[data-key="entertainment"], .tab[data-target="entertainment"] { --accent: #ee73ac; }
   }
 
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
-
   body {
-    background: var(--bg);
-    color: var(--body);
+    background: var(--bg); color: var(--body);
     font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR",
       "Malgun Gothic", system-ui, -apple-system, sans-serif;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
 
-  /* ---- sticky top bar ---- */
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: color-mix(in srgb, var(--bg) 86%, transparent);
-    backdrop-filter: saturate(140%) blur(10px);
-    border-bottom: 1px solid var(--border);
+  .app { display: flex; min-height: 100vh; align-items: stretch; }
+
+  /* ---------- sidebar ---------- */
+  .sidebar {
+    flex: none; width: 236px;
+    background: var(--side-bg); color: var(--side-text);
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 22px 16px; position: sticky; top: 0; height: 100vh;
   }
-  .topbar-inner {
-    max-width: 1500px;
-    margin: 0 auto;
-    padding: 12px clamp(16px, 3vw, 44px);
-    display: flex;
-    align-items: center;
-    gap: 14px;
+  .brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 14px; }
+  .brand .logo {
+    width: 40px; height: 40px; border-radius: 12px; flex: none;
+    background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 1.2rem;
   }
-  .mascot { flex: none; display: block; }
-  .topbar .titles { display: flex; flex-direction: column; }
-  .topbar h1 {
-    margin: 0;
-    color: var(--ink);
-    font-size: 1.22rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+  .brand b { color: #fff; font-size: 1.02rem; font-weight: 800; display: block; letter-spacing: -0.02em; }
+  .brand small { color: #8f98b5; font-size: 0.74rem; }
+
+  .tabs { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .tab {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; text-align: left; cursor: pointer;
+    background: none; border: none; color: var(--side-text);
+    font: inherit; font-size: 0.95rem; font-weight: 600;
+    padding: 10px 12px; border-radius: 11px;
   }
-  .topbar .greet { color: var(--muted); font-size: 0.8rem; }
-  .topbar .dateline {
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 0.84rem;
-    white-space: nowrap;
+  .tab .emoji { font-size: 1.05rem; }
+  .tab .tab-count {
+    margin-left: auto; font-size: 0.74rem; font-weight: 700;
+    color: var(--side-text); background: rgba(255,255,255,.08);
+    border-radius: 999px; padding: 1px 8px;
+  }
+  .tab:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .tab.active { background: var(--side-bg-2); color: var(--side-active); }
+  .tab.active .tab-count { background: var(--brand); color: #fff; }
+
+  .side-foot {
+    margin-top: auto; padding: 12px 10px 0;
+    border-top: 1px solid rgba(255,255,255,.08);
+    color: #8f98b5; font-size: 0.76rem; line-height: 1.5;
   }
 
-  .wrap {
-    max-width: 1500px;
-    margin: 0 auto;
-    padding: 8px clamp(16px, 3vw, 44px) 64px;
+  /* ---------- main ---------- */
+  .main { flex: 1 1 auto; min-width: 0; padding: 26px clamp(18px, 3vw, 40px) 60px; }
+
+  .hero {
+    background: var(--hero); border-radius: 22px;
+    padding: 26px 30px; margin-bottom: 30px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .hero-text { flex: 1 1 auto; min-width: 0; }
+  .hero-date { margin: 0 0 6px; color: var(--muted); font-size: 0.86rem; }
+  .hero h1 { margin: 0 0 8px; color: var(--ink); font-size: 1.85rem; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
+  .hero-sub { margin: 0; color: var(--body); font-size: 1rem; }
+  .hero-mascot {
+    flex: none; width: 92px; height: 92px; border-radius: 20px; object-fit: cover;
+    background: #fff; box-shadow: var(--shadow);
   }
 
-  /* ---- section ---- */
-  .section { margin-top: 40px; }
+  /* ---------- sections ---------- */
+  .section { margin-top: 34px; }
+  .section:first-of-type { margin-top: 0; }
+  .section[hidden] { display: none; }
 
-  .section-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 18px;
-    padding-bottom: 12px;
-    border-bottom: 2px solid var(--accent);
-  }
-  .section-head h2 {
-    margin: 0;
-    color: var(--ink);
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: -0.025em;
-  }
-  .section-head .dot {
-    width: 11px; height: 11px;
-    border-radius: 50%;
-    background: var(--accent);
-    flex: none;
-  }
+  .section-head { display: flex; align-items: center; gap: 11px; margin: 0 0 16px; }
+  .section-head h2 { margin: 0; color: var(--ink); font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
   .section-head .count {
-    margin-left: auto;
-    color: var(--accent);
-    font-size: 0.86rem;
-    font-weight: 700;
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+    font-size: 0.82rem; font-weight: 700; border-radius: 999px; padding: 2px 11px;
   }
 
-  /* ---- card grid (full width, responsive) ---- */
   .card-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 18px;
-    align-items: stretch;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 18px; align-items: stretch;
   }
-  @media (min-width: 1080px) {
+  @media (min-width: 1180px) {
     .card.lead { grid-column: span 2; }
-    .card.lead .card-title { font-size: 1.32rem; -webkit-line-clamp: 3; }
+    .card.lead .card-title { font-size: 1.3rem; -webkit-line-clamp: 3; }
   }
 
   .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 20px 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 10px;
     box-shadow: var(--shadow);
     transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
   }
-  .card:hover,
-  .card:focus-within {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-hover);
-    border-color: var(--accent);
+  .card:hover, .card:focus-within {
+    transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--accent);
   }
-
   .card-title {
-    margin: 0;
-    color: var(--ink);
-    font-size: 1.08rem;
-    font-weight: 700;
-    line-height: 1.4;
-    letter-spacing: -0.01em;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
+    margin: 0; color: var(--ink); font-size: 1.08rem; font-weight: 700;
+    line-height: 1.4; letter-spacing: -0.01em;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   }
   .card-summary {
-    margin: 0;
-    color: var(--body);
-    font-size: 0.96rem;
-    line-height: 1.66;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
+    margin: 0; color: var(--body); font-size: 0.96rem; line-height: 1.66;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
   }
-  /* expanded state removes the clamp so the full text shows */
-  .card.expanded .card-title,
-  .card.expanded .card-summary {
-    -webkit-line-clamp: unset;
-    overflow: visible;
-    display: block;
+  .card.expanded .card-title, .card.expanded .card-summary {
+    -webkit-line-clamp: unset; overflow: visible; display: block;
   }
-
   .expand-btn {
-    align-self: flex-start;
-    margin: -2px 0 0;
-    padding: 0;
-    background: none;
-    border: none;
-    color: var(--accent);
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
+    align-self: flex-start; margin: -2px 0 0; padding: 0;
+    background: none; border: none; color: var(--accent);
+    font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer;
   }
   .expand-btn:hover, .expand-btn:focus-visible { text-decoration: underline; }
 
   .limited-marker {
-    display: inline-block;
-    align-self: flex-start;
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 1px 9px;
+    display: inline-block; align-self: flex-start; font-size: 0.72rem; font-weight: 600;
+    color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 9px;
   }
-
-  .card-foot {
-    margin-top: auto;
-    padding-top: 6px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+  .card-foot { margin-top: auto; padding-top: 6px; display: flex; align-items: center; gap: 10px; }
   .source-chip {
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--accent-ink);
-    background: var(--accent);
-    border-radius: 999px;
-    padding: 3px 10px;
-    white-space: nowrap;
+    font-size: 0.74rem; font-weight: 700; color: var(--accent-ink);
+    background: var(--accent); border-radius: 999px; padding: 3px 10px; white-space: nowrap;
   }
   .card-time { color: var(--muted); font-size: 0.8rem; }
   .card-link {
-    margin-left: auto;
-    color: var(--accent);
-    text-decoration: none;
-    font-size: 0.84rem;
-    font-weight: 700;
-    white-space: nowrap;
+    margin-left: auto; color: var(--accent); text-decoration: none;
+    font-size: 0.84rem; font-weight: 700; white-space: nowrap;
   }
   .card-link:hover, .card-link:focus { text-decoration: underline; }
 
   .empty {
-    grid-column: 1 / -1;
-    color: var(--muted);
-    background: var(--surface);
-    border: 1px dashed var(--border);
-    border-radius: 16px;
-    padding: 28px;
-    text-align: center;
-    font-size: 0.98rem;
+    grid-column: 1 / -1; color: var(--muted); background: var(--surface);
+    border: 1px dashed var(--border); border-radius: 18px; padding: 30px; text-align: center; font-size: 0.98rem;
   }
 
   .status {
-    margin-top: 44px;
-    padding: 16px 20px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--surface);
+    margin-top: 40px; padding: 16px 20px;
+    border: 1px solid var(--border); border-radius: 16px; background: var(--surface);
   }
   .status h2 { margin: 0 0 8px; color: var(--ink); font-size: 0.92rem; font-weight: 700; }
   .status ul { margin: 0; padding-left: 18px; }
   .status li { color: var(--muted); font-size: 0.86rem; margin-bottom: 3px; }
+
+  /* ---------- responsive: sidebar -> top tab bar ---------- */
+  @media (max-width: 860px) {
+    .app { flex-direction: column; }
+    .sidebar {
+      width: auto; height: auto; position: sticky; top: 0; z-index: 10;
+      flex-direction: row; align-items: center; gap: 10px;
+      padding: 12px 14px; overflow-x: auto;
+    }
+    .brand { padding: 0 6px 0 0; }
+    .brand .text { display: none; }
+    .tabs { flex-direction: row; margin-top: 0; }
+    .tab { white-space: nowrap; padding: 8px 12px; }
+    .tab .tab-count { display: none; }
+    .side-foot { display: none; }
+    .hero { flex-direction: row; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .card { transition: none; }
@@ -265,34 +212,43 @@
 </style>
 </head>
 <body>
+<div class="app">
 
-<div class="topbar">
-  <div class="topbar-inner">
-    <svg class="mascot" viewBox="0 0 64 64" width="46" height="46" role="img" aria-label="오늘의 소식 도우미">
-      <circle cx="32" cy="32" r="32" fill="#dbe4ff"/>
-      <path d="M11 61 q0-15 21-15 q21 0 21 15 z" fill="#2b59c3"/>
-      <rect x="27" y="37" width="10" height="9" rx="3" fill="#e9b98d"/>
-      <circle cx="32" cy="27" r="13" fill="#f1c7a1"/>
-      <path d="M18 27 q1-14 14-14 q13 0 14 14 q-5-7-14-7 q-9 0-14 7z" fill="#2a2a33"/>
-      <circle cx="27" cy="27" r="1.7" fill="#2a2a33"/>
-      <circle cx="37" cy="27" r="1.7" fill="#2a2a33"/>
-      <path d="M27 32 q5 4 10 0" stroke="#9a5b3a" stroke-width="1.7" fill="none" stroke-linecap="round"/>
-    </svg>
-    <div class="titles">
-      <h1>오늘의 소식</h1>
-      <span class="greet">좋은 아침이에요 — 오늘의 소식을 모아왔어요</span>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo">📰</span>
+      <span class="text"><b>오늘의 소식</b><small>데일리 브리핑</small></span>
     </div>
-    <span class="dateline">{{ generated_date }} · 갱신 {{ generated_time }}</span>
-  </div>
-</div>
+    <nav class="tabs">
+      <button type="button" class="tab active" data-target="all">
+        <span class="emoji">🗂️</span><span>전체</span><span class="tab-count">{{ total_count }}</span>
+      </button>
+      {% for section in sections %}
+      <button type="button" class="tab" data-target="{{ section.key }}">
+        <span class="emoji">{{ emojis.get(section.key, "🗞️") }}</span><span>{{ section.title }}</span>
+        <span class="tab-count">{{ section.items | length }}</span>
+      </button>
+      {% endfor %}
+    </nav>
+    <div class="side-foot">⏱️ {{ generated_time }} 갱신<br>📅 {{ generated_date }}</div>
+  </aside>
 
-<div class="wrap">
-  <main>
-  {% for section in sections %}
-    <section class="section" data-key="{{ section.key }}" id="section-{{ section.key }}">
+  <main class="main">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="hero-date">{{ generated_date }} · 갱신 {{ generated_time }}</p>
+        <h1>{{ greeting }}</h1>
+        <p class="hero-sub">오늘 <strong>{{ total_count }}건</strong>의 소식을 모아왔어요. 가볍게 훑어보세요 👀</p>
+      </div>
+      {% if mascot_data_uri %}
+      <img class="hero-mascot" src="{{ mascot_data_uri }}" alt="오늘의 소식 도우미 캐릭터">
+      {% endif %}
+    </section>
+
+    {% for section in sections %}
+    <section class="section" data-key="{{ section.key }}" data-section="{{ section.key }}" id="section-{{ section.key }}">
       <div class="section-head">
-        <span class="dot"></span>
-        <h2>{{ section.title }}</h2>
+        <h2>{{ emojis.get(section.key, "🗞️") }} {{ section.title }}</h2>
         {% if section.items %}<span class="count">{{ section.items | length }}건</span>{% endif %}
       </div>
 
@@ -310,42 +266,58 @@
             <span class="source-chip">{{ item.source }}</span>
             <span class="card-time">{{ item.published | kst_time }}</span>
             {% if item.url %}
-            <a class="card-link" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">원문 보기</a>
+            <a class="card-link" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">원문 보기 →</a>
             {% endif %}
           </div>
         </article>
         {% endfor %}
       {% else %}
-        <p class="empty">오늘 수집된 소식이 없습니다. 내일 아침 다시 채워집니다.</p>
+        <p class="empty">😴 오늘 수집된 소식이 없습니다. 내일 아침 다시 채워집니다.</p>
       {% endif %}
       </div>
     </section>
-  {% endfor %}
-  </main>
+    {% endfor %}
 
-  {% if failed_sources %}
-  <footer class="status">
-    <h2>잠시 쉬어간 소스</h2>
-    <ul>
-      {% for status in failed_sources %}
-      <li>{{ status.name }} — {{ status.error or "응답 없음" }}</li>
-      {% endfor %}
-    </ul>
-  </footer>
-  {% endif %}
+    {% if failed_sources %}
+    <footer class="status">
+      <h2>🔌 잠시 쉬어간 소스</h2>
+      <ul>
+        {% for status in failed_sources %}
+        <li>{{ status.name }} — {{ status.error or "응답 없음" }}</li>
+        {% endfor %}
+      </ul>
+    </footer>
+    {% endif %}
+  </main>
 </div>
 
 <script>
-  // Show "펼쳐보기/접기" only on cards whose title or summary is actually clipped.
+  // Sidebar tabs: "전체" shows all sections; others filter to one.
+  (function () {
+    var tabs = document.querySelectorAll(".tab");
+    var sections = document.querySelectorAll(".section");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        tabs.forEach(function (t) { t.classList.remove("active"); });
+        tab.classList.add("active");
+        var target = tab.dataset.target;
+        sections.forEach(function (s) {
+          s.hidden = (target !== "all" && s.dataset.section !== target);
+        });
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
+    });
+  })();
+
+  // "펼쳐보기/접기" appears only on cards whose text is actually clipped.
   document.querySelectorAll(".card").forEach(function (card) {
     var btn = card.querySelector(".expand-btn");
     if (!btn) return;
-    var clipped = card.querySelectorAll(".card-title, .card-summary");
     var overflow = false;
-    clipped.forEach(function (el) {
+    card.querySelectorAll(".card-title, .card-summary").forEach(function (el) {
       if (el.scrollHeight - el.clientHeight > 3) overflow = true;
     });
-    if (!overflow) return;            // text fits → no button needed
+    if (!overflow) return;
     btn.hidden = false;
     btn.addEventListener("click", function () {
       var open = card.classList.toggle("expanded");
