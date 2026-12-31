@@ -7,160 +7,118 @@
 <style>
   :root {
     color-scheme: light dark;
-    --paper: #f5f1e8;
-    --ink: #1b1915;
-    --body: #2c2824;
-    --muted: #6a6256;
-    --rule: #c9c0ad;
-    --rule-ink: #1b1915;
+    --bg: #f1f2f5;
+    --surface: #ffffff;
+    --ink: #191b20;
+    --body: #3b3f48;
+    --muted: #767c88;
+    --border: #e3e6ec;
+    --rule-ink: #191b20;
+    --shadow: 0 1px 2px rgba(25,27,32,.05);
+    --shadow-hover: 0 10px 26px rgba(25,27,32,.12);
+    --accent: #30507e;
+    --accent-ink: #ffffff;
     --serif: "Nanum Myeongjo", AppleMyungjo, "바탕", Batang, Georgia, "Times New Roman", serif;
+    --sans: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, sans-serif;
   }
+  .section[data-key="marketing"]     { --accent: #0e8a6b; }
+  .section[data-key="news"]          { --accent: #2b59c3; }
+  .section[data-key="entertainment"] { --accent: #c23f78; }
+
   @media (prefers-color-scheme: dark) {
     :root {
-      --paper: #16140f;
-      --ink: #ece6d6;
-      --body: #d4cdbc;
-      --muted: #9a917f;
-      --rule: #3c382e;
-      --rule-ink: #ece6d6;
+      --bg: #101217; --surface: #1a1d24; --ink: #eef0f3; --body: #c6cad2;
+      --muted: #868c98; --border: #2a2e37; --rule-ink: #eef0f3;
+      --shadow: 0 1px 2px rgba(0,0,0,.4); --shadow-hover: 0 12px 28px rgba(0,0,0,.55);
+      --accent-ink: #101217;
     }
+    .section[data-key="marketing"]     { --accent: #39c79b; }
+    .section[data-key="news"]          { --accent: #6f96f2; }
+    .section[data-key="entertainment"] { --accent: #ee73ac; }
   }
 
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
-    background: #d8d2c4;
-    color: var(--body);
-    font-family: var(--serif);
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-  @media (prefers-color-scheme: dark) { body { background: #0a0906; } }
-
-  .sheet {
-    max-width: 1120px;
-    margin: 0 auto;
-    background: var(--paper);
-    padding: 34px clamp(18px, 4vw, 56px) 56px;
-    box-shadow: 0 2px 24px rgba(0,0,0,.14);
-    min-height: 100vh;
+    background: var(--bg); color: var(--body); font-family: var(--sans);
+    line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
 
-  /* ---------- masthead ---------- */
-  .masthead { text-align: center; border-top: 2px solid var(--rule-ink); padding-top: 14px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(18px, 3vw, 40px) 64px; }
+
+  /* ---------- masthead (newspaper character) ---------- */
+  .masthead { text-align: center; border-top: 2px solid var(--rule-ink); padding-top: 16px; margin: 0 0 30px; }
   .masthead .kicker {
-    font-size: 0.74rem; letter-spacing: .32em; text-transform: uppercase;
-    color: var(--muted); margin-bottom: 8px;
+    font-family: var(--sans); font-size: 0.72rem; letter-spacing: .3em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
   }
   .masthead h1 {
-    margin: 0; color: var(--ink);
-    font-size: clamp(2.4rem, 7vw, 4rem); font-weight: 800;
-    letter-spacing: .04em; line-height: 1;
+    font-family: var(--serif); margin: 0; color: var(--ink);
+    font-size: clamp(2rem, 5.5vw, 3.1rem); font-weight: 800; letter-spacing: .03em; line-height: 1.05;
   }
-  .masthead .tagline {
-    margin: 10px 0 0; color: var(--muted);
-    font-style: italic; font-size: 0.98rem;
-  }
+  .masthead .tagline { font-family: var(--serif); font-style: italic; color: var(--muted); margin: 8px 0 0; font-size: 0.96rem; }
   .masthead .datebar {
     margin-top: 14px; padding: 7px 0;
     border-top: 1px solid var(--rule-ink); border-bottom: 3px double var(--rule-ink);
-    display: flex; justify-content: space-between; align-items: center;
-    gap: 12px; flex-wrap: wrap;
-    font-size: 0.8rem; letter-spacing: .04em; color: var(--ink);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-size: 0.8rem; color: var(--ink);
   }
-  .masthead .datebar .mid { letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .masthead .datebar .mid { letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 
-  /* ---------- department (section) ---------- */
-  .dept {
-    margin: 36px 0 16px; text-align: center;
-    border-top: 3px double var(--rule-ink); border-bottom: 1px solid var(--rule-ink);
-    padding: 8px 0;
-  }
-  .dept h2 {
-    margin: 0; color: var(--ink);
-    font-size: 1.5rem; font-weight: 800; letter-spacing: .14em;
-  }
-  .dept .label { font-size: 0.72rem; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+  /* ---------- section ---------- */
+  .section { margin-top: 38px; }
+  .section-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 2px solid var(--accent); }
+  .section-head h2 { font-family: var(--serif); margin: 0; color: var(--ink); font-size: 1.5rem; font-weight: 800; letter-spacing: .01em; }
+  .section-head .count { margin-left: auto; color: var(--accent); font-size: 0.84rem; font-weight: 700; }
 
-  /* ---------- article columns ---------- */
-  .cols { column-width: 300px; column-gap: 34px; column-rule: 1px solid var(--rule); }
-
-  .art {
-    break-inside: avoid;
-    padding: 16px 0 18px;
-    border-bottom: 1px solid var(--rule);
-  }
-  .art.lead {
-    column-span: all;
-    border-bottom: 3px double var(--rule-ink);
-    padding-bottom: 20px; margin-bottom: 4px;
+  /* ---------- card blocks ---------- */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; align-items: stretch; }
+  @media (min-width: 1100px) {
+    .card.lead { grid-column: span 2; }
+    .card.lead .card-title { font-size: 1.3rem; -webkit-line-clamp: 3; }
   }
 
-  .eyebrow {
-    font-size: 0.7rem; letter-spacing: .14em; text-transform: uppercase;
-    color: var(--muted); margin-bottom: 6px;
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px 22px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: var(--shadow); transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
   }
-  .hl {
-    margin: 0 0 7px; color: var(--ink);
-    font-size: 1.12rem; font-weight: 800; line-height: 1.32;
+  .card:hover, .card:focus-within { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: var(--accent); }
+
+  .eyebrow { font-size: 0.7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  .card-title {
+    margin: 0; color: var(--ink); font-size: 1.1rem; font-weight: 700; line-height: 1.42; letter-spacing: -0.005em;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  .card-summary {
+    margin: 0; color: var(--body); font-size: 0.97rem; line-height: 1.7;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
   }
-  .art.lead .hl {
-    font-size: clamp(1.5rem, 3.2vw, 2.1rem); line-height: 1.22; -webkit-line-clamp: 3;
-    text-align: center; max-width: 820px; margin: 0 auto 10px;
-  }
-  .bd {
-    margin: 0; color: var(--body); font-size: 0.97rem; line-height: 1.68; text-align: justify;
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
-  }
-  .art.lead .bd {
-    font-size: 1.04rem; -webkit-line-clamp: 4; max-width: 760px; margin: 0 auto;
-    columns: 2; column-gap: 30px;
-  }
-  .art.lead .bd::first-letter { float: left; font-size: 3.1em; line-height: .72; padding: 4px 8px 0 0; font-weight: 800; color: var(--ink); }
-  .art.expanded .hl, .art.expanded .bd { -webkit-line-clamp: unset; overflow: visible; display: block; }
-  .art.lead.expanded .bd { columns: 1; }
+  .card.expanded .card-title, .card.expanded .card-summary { -webkit-line-clamp: unset; overflow: visible; display: block; }
 
-  .expand-btn {
-    margin-top: 8px; padding: 0; background: none; border: none;
-    color: var(--ink); font-family: var(--serif); font-size: 0.82rem; font-style: italic;
-    cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
-  }
-  .limited { font-style: italic; font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
+  .expand-btn { align-self: flex-start; margin: -2px 0 0; padding: 0; background: none; border: none; color: var(--accent); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .expand-btn:hover, .expand-btn:focus-visible { text-decoration: underline; }
+  .limited-marker { display: inline-block; align-self: flex-start; font-size: 0.72rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 9px; }
 
-  .meta {
-    margin-top: 10px; display: flex; align-items: baseline; gap: 10px;
-    font-size: 0.78rem; color: var(--muted);
-  }
-  .art.lead .meta { justify-content: center; }
-  .meta .src { color: var(--ink); font-weight: 700; letter-spacing: .02em; }
-  .meta .more {
-    margin-left: auto; color: var(--ink); font-weight: 700;
-    text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 1px;
-  }
-  .art.lead .meta .more { margin-left: 0; }
-  .meta .more:hover, .meta .more:focus { background: var(--ink); color: var(--paper); }
+  .card-foot { margin-top: auto; padding-top: 6px; display: flex; align-items: center; gap: 10px; }
+  .source-chip { font-size: 0.74rem; font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  .card-time { color: var(--muted); font-size: 0.8rem; }
+  .card-link { margin-left: auto; color: var(--accent); text-decoration: none; font-size: 0.84rem; font-weight: 700; white-space: nowrap; }
+  .card-link:hover, .card-link:focus { text-decoration: underline; }
 
-  .empty {
-    text-align: center; font-style: italic; color: var(--muted);
-    padding: 22px 0; border-bottom: 1px solid var(--rule);
-  }
+  .empty { grid-column: 1 / -1; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 14px; padding: 28px; text-align: center; font-style: italic; }
 
-  .colophon {
-    margin-top: 40px; padding-top: 12px;
-    border-top: 3px double var(--rule-ink);
-    font-size: 0.78rem; color: var(--muted); text-align: center; line-height: 1.7;
-  }
+  .colophon { margin-top: 44px; padding-top: 14px; border-top: 3px double var(--rule-ink); text-align: center; color: var(--muted); font-size: 0.8rem; line-height: 1.7; }
   .colophon .fail { font-style: italic; }
 
-  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover, .card:focus-within { transform: none; } }
 </style>
 </head>
 <body>
-<div class="sheet">
+<div class="wrap">
 
   <header class="masthead">
-    <div class="kicker">데일리 에디션</div>
+    <div class="kicker">데일리 에디션 · 매일 오전 7시 발행</div>
     <h1>오늘의 소식</h1>
     <p class="tagline">— 매일 아침 모아 보는 트렌드 · 뉴스 —</p>
     <div class="datebar">
@@ -173,32 +131,34 @@
   <main>
   {% for section in sections %}
     <section class="section" data-key="{{ section.key }}" id="section-{{ section.key }}">
-      <div class="dept"><h2>{{ section.title }}</h2></div>
+      <div class="section-head">
+        <h2>{{ section.title }}</h2>
+        {% if section.items %}<span class="count">{{ section.items | length }}건</span>{% endif %}
+      </div>
 
+      <div class="card-grid">
       {% if section.items %}
-      <div class="cols">
         {% for item in section.items %}
-        <article class="art{% if loop.first %} lead{% endif %}">
+        <article class="card{% if loop.first %} lead{% endif %}">
           <div class="eyebrow">{{ item.source }}</div>
-          <h3 class="hl">{{ item.title }}</h3>
-          <p class="bd">{{ item.summary }}</p>
-          <button type="button" class="expand-btn" hidden>펼쳐보기 ▾</button>
+          <h3 class="card-title">{{ item.title }}</h3>
+          <p class="card-summary">{{ item.summary }}</p>
+          <button type="button" class="expand-btn" hidden>펼쳐보기</button>
           {% if item.summary_limited %}
-          <p class="limited">요약 근거 제한</p>
+          <span class="limited-marker">요약 근거 제한</span>
           {% endif %}
-          <div class="meta">
-            <span class="src">{{ item.source }}</span>
-            <span class="time">{{ item.published | kst_time }}</span>
+          <div class="card-foot">
+            <span class="card-time">{{ item.published | kst_time }}</span>
             {% if item.url %}
-            <a class="more" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">원문 보기</a>
+            <a class="card-link" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">원문 보기 →</a>
             {% endif %}
           </div>
         </article>
         {% endfor %}
-      </div>
       {% else %}
-      <p class="empty">오늘 수집된 소식이 없습니다. 내일 아침 다시 채워집니다.</p>
+        <p class="empty">오늘 수집된 소식이 없습니다. 내일 아침 다시 채워집니다.</p>
       {% endif %}
+      </div>
     </section>
   {% endfor %}
   </main>
@@ -215,19 +175,18 @@
 </div>
 
 <script>
-  // "펼쳐보기/접기" appears only on articles whose headline or body is clipped.
-  document.querySelectorAll(".art").forEach(function (art) {
-    var btn = art.querySelector(".expand-btn");
+  document.querySelectorAll(".card").forEach(function (card) {
+    var btn = card.querySelector(".expand-btn");
     if (!btn) return;
     var overflow = false;
-    art.querySelectorAll(".hl, .bd").forEach(function (el) {
+    card.querySelectorAll(".card-title, .card-summary").forEach(function (el) {
       if (el.scrollHeight - el.clientHeight > 3) overflow = true;
     });
     if (!overflow) return;
     btn.hidden = false;
     btn.addEventListener("click", function () {
-      var open = art.classList.toggle("expanded");
-      btn.textContent = open ? "접기 ▴" : "펼쳐보기 ▾";
+      var open = card.classList.toggle("expanded");
+      btn.textContent = open ? "접기" : "펼쳐보기";
     });
   });
 </script>
