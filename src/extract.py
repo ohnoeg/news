@@ -12,8 +12,12 @@ from typing import Callable
 import trafilatura
 
 
-def extract_body(url: str, fetch: Callable[[str], str]) -> str | None:
+def extract_body(url: str, fetch: Callable[[str], bytes | str]) -> str | None:
     """Fetch ``url`` via ``fetch`` and return its extracted main body text.
+
+    ``fetch`` may return bytes (production: raw response bytes, so
+    trafilatura can honor the page's own declared encoding) or str (test
+    fixtures) -- trafilatura.extract accepts both.
 
     Returns ``None`` on any failure: a fetch exception/timeout, or an
     extraction result that is empty/blank (e.g. a paywall page with no

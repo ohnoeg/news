@@ -52,8 +52,12 @@ _ALLOWED_URL_SCHEMES = {"http", "https"}
 class Deps:
     """Injected collaborators for a pipeline run.
 
-    ``fetch``: url (str) -> response text (str). Shared by collect (feeds)
-    and extract (article HTML).
+    ``fetch``: url (str) -> response body (bytes, or str -- both are
+    accepted by feedparser.parse and trafilatura.extract). The production
+    fetch (``_http_fetch``) returns raw bytes so each document's own
+    declared encoding (e.g. EUC-KR) is honored rather than httpx's charset
+    guess; tests may still pass plain str fixtures. Shared by collect
+    (feeds) and extract (article HTML).
     ``claude_client``: an Anthropic-SDK-shaped client, passed to
     summarize_item.
     ``smtp``: an smtplib.SMTP_SSL-shaped callable/class, passed to
@@ -62,7 +66,7 @@ class Deps:
     into; created if missing.
     """
 
-    fetch: Callable[[str], str]
+    fetch: Callable[[str], bytes | str]
     claude_client: object
     smtp: Callable
     output_path: str | Path
@@ -154,13 +158,29 @@ def run_pipeline(sources: dict, config: dict, now_kst: datetime, deps: Deps) -> 
     sender = os.environ.get("GMAIL_ADDRESS", "")
     app_password = os.environ.get("GMAIL_APP_PASSWORD", "")
     recipient = config.get("recipient", "")
-    send_email(subject, email_html, sender, app_password, recipient, smtp=deps.smtp)
+    try:
+        send_email(subject, email_html, sender, app_password, recipient, smtp=deps.smtp)
+    except Exception:
+        # The dashboard (index.html, just written above) is the primary
+        # channel; the email digest is secondary. A secondary-channel
+        # failure (SMTP down, bad credentials, etc.) must never abort the
+        # run or make main() exit non-zero -- that would skip the
+        # Pages-deploy steps in the workflow and take the primary channel
+        # down with it. Log it loudly and keep going.
+        logger.warning("Failed to send email digest; dashboard was still written", exc_info=True)
+        print("::warning::Failed to send email digest; dashboard was still written and deployed")
 
     return digest
 
 
-def _http_fetch(url: str) -> str:
-    """Production fetch: a plain GET with a sensible timeout and User-Agent."""
+def _http_fetch(url: str) -> bytes:
+    """Production fetch: a plain GET with a sensible timeout and User-Agent.
+
+    Returns the raw response bytes (not ``.text``) so downstream parsers
+    (feedparser.parse, trafilatura.extract) can honor the document's own
+    declared encoding (e.g. EUC-KR feeds/pages) instead of httpx's charset
+    guess, which avoids mojibake on Korean-language sources.
+    """
     response = httpx.get(
         url,
         timeout=_FETCH_TIMEOUT_SECONDS,
@@ -168,7 +188,7 @@ def _http_fetch(url: str) -> str:
         follow_redirects=True,
     )
     response.raise_for_status()
-    return response.text
+    return response.content
 
 
 def main() -> None:

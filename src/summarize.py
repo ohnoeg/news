@@ -17,10 +17,11 @@ DEFAULT_MODEL = "claude-haiku-4-5-20251001"
 MAX_TOKENS = 500
 
 
-def _build_prompt(text: str) -> str:
+def _build_prompt(text: str, title: str = "") -> str:
+    header = f"제목: {title}\n\n" if title else ""
     return (
         "다음 뉴스 내용을 한국어로 2~3줄로 간결하게 요약해줘.\n\n"
-        f"{text}"
+        f"{header}{text}"
     )
 
 
@@ -35,7 +36,7 @@ def summarize_item(item: Item, client, model: str = DEFAULT_MODEL) -> Item:
     used_raw_fallback = not item.body
     source_text = item.body if item.body else item.raw_summary
 
-    prompt = _build_prompt(source_text)
+    prompt = _build_prompt(source_text, item.title)
 
     try:
         response = client.messages.create(

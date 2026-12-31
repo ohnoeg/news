@@ -1,31 +1,40 @@
-# 섹션별 수집 소스 초안.
-# url은 Task 6(수집기 구현)에서 실제 RSS 주소로 확인/교체한다.
-# RSS가 없는 소스는 대체 수집 방식을 Task 6에서 결정한다.
+# 섹션별 수집 소스.
+# 각 소스는 {name, url} 쌍이며, url은 반드시 피드파서(feedparser)로 파싱 가능한
+# 실제 RSS 주소여야 한다. 아래 목록은 httpx + feedparser로 직접 요청해 "항목이
+# 1개 이상 파싱되는지"를 확인한 뒤 통과한 것만 남긴 결과다 (SETUP.md 참고).
+#
+# 소스를 추가/삭제하는 방법은 SETUP.md의 "sources.yaml 관리하기" 절을 참고.
 
 marketing:
-  - name: 캐릿
-    url: ""
+  # 한국어 마케팅/인플루언서 전문 매체 중 RSS를 공개하는 곳이 드물어 섹션이
+  # 다른 섹션보다 소스가 적다 (검증 결과: 캐릿/오픈애즈/더피알/트렌드라이트는
+  # RSS가 비어있거나(bozo) 접속 불가(getaddrinfo 실패)로 탈락). 사용자가 직접
+  # RSS를 보유한 마케팅 매체를 추가로 넣는 것을 권장한다.
   - name: 모비인사이드
-    url: ""
-  - name: 오픈애즈
-    url: ""
+    url: "https://www.mobiinside.co.kr/feed/"
   - name: 아웃스탠딩
-    url: ""
-  - name: 더피알
-    url: ""
-  - name: 트렌드라이트
-    url: ""
+    url: "https://outstanding.kr/feed"
+  - name: 바이라인네트워크
+    url: "https://byline.network/feed/"
 
 news:
   - name: 연합뉴스
-    url: ""
-  - name: 주요 일간지 RSS
-    url: ""
-  - name: 네이버 뉴스 주요
-    url: ""
+    url: "https://www.yna.co.kr/rss/news.xml"
+  - name: 한겨레
+    url: "https://www.hani.co.kr/rss/"
+  - name: 경향신문
+    url: "https://www.khan.co.kr/rss/rssdata/total_news.xml"
+  - name: SBS 뉴스
+    url: "https://news.sbs.co.kr/news/SectionRssFeed.do?sectionId=01&plink=RSSREADER"
+  - name: 조선일보
+    url: "https://www.chosun.com/arc/outboundfeeds/rss/?outputType=xml"
 
 entertainment:
   - name: 연합뉴스 연예
-    url: ""
-  - name: 주요 연예/스포츠 매체 연예면
-    url: ""
+    url: "https://www.yna.co.kr/rss/entertainment.xml"
+  - name: SBS 연예
+    url: "https://news.sbs.co.kr/news/SectionRssFeed.do?sectionId=03&plink=RSSREADER"
+  - name: 한겨레 문화
+    url: "https://www.hani.co.kr/rss/culture/"
+  - name: 뉴시스 연예
+    url: "https://newsis.com/RSS/entertain.xml"

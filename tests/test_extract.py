@@ -55,6 +55,17 @@ def test_extracts_main_text_from_html():
     assert "개인정보처리방침" not in body
 
 
+def test_accepts_bytes_from_fetch():
+    """Production fetch returns raw bytes (not str) so trafilatura can
+    honor a page's own declared encoding; extract_body must handle that."""
+    fetch = make_fetch({ARTICLE_URL: ARTICLE_HTML.encode("utf-8")})
+
+    body = extract_body(ARTICLE_URL, fetch=fetch)
+
+    assert body is not None
+    assert "역대 최대치를 기록했다" in body
+
+
 def test_returns_none_on_fetch_failure():
     fetch = make_fetch({ARTICLE_URL: TimeoutError("request timed out")})
 

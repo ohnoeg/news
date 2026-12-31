@@ -39,7 +39,7 @@ def _entry_summary(entry) -> str:
 
 
 def _parse_source(
-    source: dict, section: str, now_kst: datetime, fetch: Callable[[str], str]
+    source: dict, section: str, now_kst: datetime, fetch: Callable[[str], bytes | str]
 ) -> tuple[list[Item], SourceStatus]:
     """Fetch + parse a single source. Never raises: failures become SourceStatus(ok=False)."""
 
@@ -54,7 +54,7 @@ def _parse_source(
         name = source["name"]
         url = source["url"]
 
-        raw = fetch(url)
+        raw = fetch(url)  # bytes (production) or str (tests) -- feedparser accepts both
         feed = feedparser.parse(raw)
 
         if feed.bozo and not feed.entries:
@@ -103,7 +103,7 @@ def collect_section(
     section: str,
     now_kst: datetime,
     limit: int,
-    fetch: Callable[[str], str],
+    fetch: Callable[[str], bytes | str],
 ) -> tuple[list[Item], list[SourceStatus]]:
     """Collect items for one section across its sources.
 

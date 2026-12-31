@@ -3,6 +3,7 @@ render -> email), wiring Tasks 2-6 into a single unattended run."""
 
 from __future__ import annotations
 
+import smtplib
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -257,6 +258,28 @@ def test_items_are_extracted_and_summarized(tmp_path):
         assert "역대 최대치를 기록했다" in item.body
         assert item.summary == "고정된 요약 텍스트입니다. 두 번째 줄입니다."
         assert item.summary_limited is False
+
+
+def test_email_failure_does_not_abort_run(tmp_path):
+    """The dashboard (index.html) is the primary channel; email is
+    secondary. If the injected smtp's send raises, run_pipeline must still
+    return a Digest and index.html must still be written -- the run must
+    not raise, or the workflow's Pages-deploy steps would be skipped."""
+
+    def raising_smtp(host, port):
+        raise smtplib.SMTPException("could not connect to smtp.gmail.com")
+
+    deps, _ = make_deps(tmp_path)
+    deps.smtp = raising_smtp
+
+    digest = run_pipeline(make_sources(), make_config(), NOW_KST, deps)
+
+    assert digest is not None
+    assert isinstance(digest, pipeline.Digest)
+    index_path = tmp_path / "index.html"
+    assert index_path.exists()
+    html = index_path.read_text(encoding="utf-8")
+    assert SECTION_TITLES["marketing"] in html
 
 
 def test_javascript_url_is_neutralized(tmp_path):

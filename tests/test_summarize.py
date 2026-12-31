@@ -108,3 +108,30 @@ def test_prompt_requests_korean_2_3_lines():
     prompt = _prompt_text(client.messages.last_call_kwargs)
     assert "한국어" in prompt
     assert "2~3줄" in prompt or "2-3줄" in prompt or "2~3" in prompt
+
+
+def test_prompt_includes_title_as_context():
+    item = make_item(body="본문 내용입니다.")
+    item.title = "특별한 헤드라인 제목"
+    client = FakeClient()
+
+    summarize_item(item, client, MODEL)
+
+    prompt = _prompt_text(client.messages.last_call_kwargs)
+    assert "특별한 헤드라인 제목" in prompt
+
+
+def test_degraded_path_with_empty_raw_summary_still_has_title():
+    """Even in the fully-degraded case (no body, no raw_summary), the
+    headline must still be present in the prompt so the model has
+    something to work from."""
+    item = make_item(body=None, raw_summary="")
+    item.title = "본문도 요약도 없는 기사 제목"
+    client = FakeClient()
+
+    summarize_item(item, client, MODEL)
+
+    prompt = _prompt_text(client.messages.last_call_kwargs)
+    assert "본문도 요약도 없는 기사 제목" in prompt
+    assert "한국어" in prompt
+    assert "2~3줄" in prompt or "2-3줄" in prompt or "2~3" in prompt

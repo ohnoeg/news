@@ -139,6 +139,18 @@ def test_fetch_exception_marks_source_failed():
     assert by_name["Good Source"].item_count == 7
 
 
+def test_accepts_bytes_from_fetch():
+    """Production fetch returns raw bytes (not str) so feedparser can honor
+    a feed's own declared encoding; collect_section must handle that."""
+    sources = [{"name": "Good Source", "url": GOOD_URL}]
+    fetch = make_fetch({GOOD_URL: FEED_OK.encode("utf-8")})
+
+    items, statuses = collect_section(sources, "news", NOW_KST, limit=100, fetch=fetch)
+
+    assert len(items) == 7
+    assert statuses[0].ok is True
+
+
 def test_malformed_source_dict_marks_source_failed():
     # Source entry missing the required "url" key must not raise a KeyError out of
     # the run; it degrades to ok=False and the valid source still comes through.
