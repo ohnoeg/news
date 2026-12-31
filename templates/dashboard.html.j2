@@ -7,254 +7,247 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #f6f5f2;
-    --bg-elevated: #ffffff;
-    --text: #1d1d1f;
-    --text-muted: #6b6b70;
-    --border: #e6e4df;
-    --accent: #a8562c;
-    --accent-soft: #f3e4d8;
-    --limited: #8a6d00;
-    --limited-bg: #fbf1d1;
-    --footer-bg: #fbeeee;
-    --footer-border: #e9c8c8;
-    --footer-text: #8a2f2f;
+    --bg: #f7f8fa;
+    --ink: #15171c;
+    --body: #33373f;
+    --muted: #767b85;
+    --rule: #e4e7ec;
+    --rule-strong: #cfd4dc;
+    /* per-section accents (overridden by [data-key] below) */
+    --accent: #2b59c3;
   }
+
+  .section[data-key="marketing"]     { --accent: #0e8a6b; }
+  .section[data-key="news"]          { --accent: #2b59c3; }
+  .section[data-key="entertainment"] { --accent: #c23f78; }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #15151a;
-      --bg-elevated: #1f1f25;
-      --text: #ecebe9;
-      --text-muted: #9a99a2;
-      --border: #313138;
-      --accent: #e0a479;
-      --accent-soft: #3a2c22;
-      --limited: #e3c661;
-      --limited-bg: #3a3214;
-      --footer-bg: #341f1f;
-      --footer-border: #5a3232;
-      --footer-text: #e0a1a1;
+      --bg: #121317;
+      --ink: #f0f1f3;
+      --body: #c6c9d0;
+      --muted: #8b909a;
+      --rule: #272a31;
+      --rule-strong: #3a3e47;
+      --accent: #6f92f0;
     }
+    .section[data-key="marketing"]     { --accent: #3fc79d; }
+    .section[data-key="news"]          { --accent: #7aa0f5; }
+    .section[data-key="entertainment"] { --accent: #f07ab0; }
   }
 
   * { box-sizing: border-box; }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-  }
+  html, body { margin: 0; padding: 0; }
 
   body {
     background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo",
-      "Noto Sans KR", "Malgun Gothic", sans-serif;
-    line-height: 1.65;
+    color: var(--body);
+    font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR",
+      "Malgun Gothic", system-ui, -apple-system, sans-serif;
+    line-height: 1.7;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
-  main, header.page-header, footer.status-footer {
-    max-width: 720px;
+  .wrap {
+    max-width: 660px;
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0 22px;
   }
 
-  header.page-header {
-    padding-top: 32px;
-    padding-bottom: 8px;
+  /* ---- masthead ---- */
+  .masthead {
+    padding: 44px 0 20px;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .masthead h1 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .masthead .dateline {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
   }
 
-  header.page-header h1 {
-    margin: 0 0 6px 0;
-    font-size: 1.6rem;
+  /* ---- section ---- */
+  .section { padding: 34px 0 6px; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 4px;
+  }
+  .section-head h2 {
+    margin: 0;
+    color: var(--accent);
+    font-size: 1.28rem;
+    font-weight: 800;
     letter-spacing: -0.02em;
   }
-
-  .generated-at {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.92rem;
-  }
-
-  main {
-    padding-top: 12px;
-    padding-bottom: 40px;
-  }
-
-  .section {
-    margin-top: 36px;
-  }
-
-  .section-title {
-    font-size: 1.2rem;
-    margin: 0 0 14px 0;
-    padding-bottom: 10px;
-    border-bottom: 2px solid var(--accent);
-    display: inline-block;
-  }
-
-  .card-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  @media (min-width: 720px) {
-    .card-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  .card {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .card-title {
-    margin: 0;
-    font-size: 1.02rem;
-    line-height: 1.4;
+  .section-head .count {
+    color: var(--muted);
+    font-size: 0.86rem;
     font-weight: 600;
   }
+  .section-rule {
+    height: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    width: 34px;
+    margin: 0 0 8px;
+  }
 
-  .card-summary {
+  /* ---- article list ---- */
+  .article {
+    padding: 22px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .article:last-child { border-bottom: 0; }
+
+  .article-title {
+    margin: 0 0 7px;
+    color: var(--ink);
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.42;
+    letter-spacing: -0.01em;
+  }
+  .article-summary {
     margin: 0;
-    color: var(--text);
-    font-size: 0.94rem;
-    line-height: 1.6;
+    color: var(--body);
+    font-size: 1rem;
+    line-height: 1.72;
   }
 
   .limited-marker {
-    margin: 0;
     display: inline-block;
-    align-self: flex-start;
-    font-size: 0.72rem;
+    margin: 8px 0 0;
+    font-size: 0.74rem;
     font-weight: 600;
-    color: var(--limited);
-    background: var(--limited-bg);
-    border-radius: 6px;
-    padding: 2px 8px;
+    color: var(--muted);
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    padding: 1px 9px;
   }
 
-  .card-meta {
-    margin-top: auto;
-    padding-top: 6px;
+  .article-meta {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .article-source {
+    color: var(--ink);
     font-size: 0.82rem;
-    color: var(--text-muted);
+    font-weight: 600;
   }
-
-  .card-sep {
-    opacity: 0.6;
+  .article-time {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-left: 8px;
+    font-weight: 400;
   }
-
-  .card-link {
-    margin-left: auto;
+  .article-link {
     color: var(--accent);
     text-decoration: none;
-    font-weight: 600;
+    font-size: 0.86rem;
+    font-weight: 700;
     white-space: nowrap;
+    border-bottom: 1.5px solid transparent;
+    padding-bottom: 1px;
+  }
+  .article-link:hover,
+  .article-link:focus { border-bottom-color: var(--accent); }
+
+  .empty {
+    color: var(--muted);
+    font-size: 0.96rem;
+    padding: 18px 0 24px;
   }
 
-  .card-link:hover,
-  .card-link:focus {
-    text-decoration: underline;
+  /* ---- source-status footer ---- */
+  .status {
+    margin: 36px 0 56px;
+    padding: 16px 18px;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--rule-strong);
+    border-radius: 8px;
+    background: transparent;
   }
-
-  .empty-message {
-    color: var(--text-muted);
-    background: var(--bg-elevated);
-    border: 1px dashed var(--border);
-    border-radius: 12px;
-    padding: 18px;
-    text-align: center;
-    font-size: 0.94rem;
+  .status h2 {
+    margin: 0 0 8px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    font-weight: 700;
   }
-
-  footer.status-footer {
-    padding-bottom: 40px;
-  }
-
-  .status-footer-box {
-    background: var(--footer-bg);
-    border: 1px solid var(--footer-border);
-    border-radius: 12px;
-    padding: 14px 18px;
-  }
-
-  .status-footer-title {
-    margin: 0 0 8px 0;
-    font-size: 0.92rem;
-    color: var(--footer-text);
-  }
-
-  .status-list {
-    margin: 0;
-    padding-left: 18px;
-    color: var(--footer-text);
-    font-size: 0.88rem;
-  }
-
-  .status-list li {
-    margin-bottom: 4px;
+  .status ul { margin: 0; padding-left: 18px; }
+  .status li {
+    color: var(--muted);
+    font-size: 0.86rem;
+    margin-bottom: 3px;
   }
 </style>
 </head>
 <body>
-<header class="page-header">
-  <h1>오늘의 소식</h1>
-  <p class="generated-at">{{ generated_date }} · 갱신 {{ generated_time }}</p>
-</header>
+<div class="wrap">
 
-<main>
-{% for section in sections %}
-  <section class="section" id="section-{{ section.key }}">
-    <h2 class="section-title">{{ section.title }}</h2>
-    {% if section.items %}
-    <div class="card-grid">
-      {% for item in section.items %}
-      <article class="card">
-        <h3 class="card-title">{{ item.title }}</h3>
-        <p class="card-summary">{{ item.summary }}</p>
-        {% if item.summary_limited %}
-        <p class="limited-marker">요약 근거 제한</p>
-        {% endif %}
-        <div class="card-meta">
-          <span class="card-source">{{ item.source }}</span>
-          <span class="card-sep">·</span>
-          <span class="card-time">{{ item.published | kst_time }}</span>
-          <a class="card-link" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-    {% else %}
-    <p class="empty-message">오늘 수집된 소식이 없습니다</p>
-    {% endif %}
-  </section>
-{% endfor %}
-</main>
+  <header class="masthead">
+    <h1>오늘의 소식</h1>
+    <p class="dateline">{{ generated_date }} · 갱신 {{ generated_time }}</p>
+  </header>
 
-{% if failed_sources %}
-<footer class="status-footer">
-  <div class="status-footer-box">
-    <h2 class="status-footer-title">소스 상태 알림</h2>
-    <ul class="status-list">
+  <main>
+  {% for section in sections %}
+    <section class="section" data-key="{{ section.key }}" id="section-{{ section.key }}">
+      <div class="section-head">
+        <h2>{{ section.title }}</h2>
+        {% if section.items %}<span class="count">{{ section.items | length }}건</span>{% endif %}
+      </div>
+      <div class="section-rule"></div>
+
+      {% if section.items %}
+        {% for item in section.items %}
+        <article class="article">
+          <h3 class="article-title">{{ item.title }}</h3>
+          <p class="article-summary">{{ item.summary }}</p>
+          {% if item.summary_limited %}
+          <span class="limited-marker">요약 근거 제한</span>
+          {% endif %}
+          <div class="article-meta">
+            <span>
+              <span class="article-source">{{ item.source }}</span>
+              <span class="article-time">{{ item.published | kst_time }}</span>
+            </span>
+            {% if item.url %}
+            <a class="article-link" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">원문 보기</a>
+            {% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      {% else %}
+        <p class="empty">오늘 수집된 소식이 없습니다. 내일 아침 다시 채워집니다.</p>
+      {% endif %}
+    </section>
+  {% endfor %}
+  </main>
+
+  {% if failed_sources %}
+  <footer class="status">
+    <h2>잠시 쉬어간 소스</h2>
+    <ul>
       {% for status in failed_sources %}
-      <li>{{ status.name }} · {{ status.error or "응답 없음" }}</li>
+      <li>{{ status.name }} — {{ status.error or "응답 없음" }}</li>
       {% endfor %}
     </ul>
-  </div>
-</footer>
-{% endif %}
+  </footer>
+  {% endif %}
+
+</div>
 </body>
 </html>
