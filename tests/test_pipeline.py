@@ -1,11 +1,10 @@
-"""Tests for src.pipeline: run_pipeline (collect -> render -> email),
-wiring feed collection, rendering, and the email digest into one unattended
-run. Item summaries come from each feed's own preview text (no article
-fetch, no AI summarization)."""
+"""Tests for src.pipeline: run_pipeline (collect -> render -> write
+index.html). Item summaries come from each feed's own preview text (no
+article fetch, no AI summarization); output is a single dashboard page with
+no email digest and no secrets."""
 
 from __future__ import annotations
 
-import smtplib
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -36,9 +35,6 @@ SECTION_TITLES = {
 def make_config(**overrides):
     config = {
         "items_per_section": 6,
-        "recipient": "oh_noeg@mindrepublic.co.kr",
-        "send_hour_kst": 7,
-        "dashboard_url": "https://example.github.io/news-dashboard/",
         "section_titles": dict(SECTION_TITLES),
     }
     config.update(overrides)
@@ -57,9 +53,8 @@ def make_sources(**overrides):
 
 def make_fetch(feed_map):
     """Fake fetch(url) -> str: feed URLs resolve via feed_map (an Exception
-    value raises instead of returning). Only feed URLs are ever fetched --
-    the pipeline no longer fetches article pages -- so any other URL yields
-    an empty body."""
+    value raises instead of returning). Only feed URLs are ever fetched, so
+    any other URL yields an empty body."""
 
     def fetch(url: str) -> str:
         if url in feed_map:
@@ -72,53 +67,15 @@ def make_fetch(feed_map):
     return fetch
 
 
-class FakeSMTP:
-    def __init__(self, host, port):
-        self.host = host
-        self.port = port
-        self.login_calls = []
-        self.sendmail_calls = []
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc_info):
-        return False
-
-    def login(self, sender, app_password):
-        self.login_calls.append((sender, app_password))
-
-    def sendmail(self, sender, recipient, message):
-        self.sendmail_calls.append((sender, recipient, message))
-
-
-def make_smtp_factory():
-    """Returns (smtp_callable, instances_list) so tests can inspect calls
-    without relying on shared class-level state across tests."""
-    instances = []
-
-    def factory(host, port):
-        instance = FakeSMTP(host, port)
-        instances.append(instance)
-        return instance
-
-    return factory, instances
-
-
-def make_deps(tmp_path, fetch=None, smtp=None):
-    smtp_factory, smtp_instances = (smtp or make_smtp_factory())
-    return (
-        Deps(
-            fetch=fetch or make_fetch({MARKETING_URL: FEED_OK, NEWS_URL: FEED_OK, ENTERTAINMENT_URL: FEED_OK}),
-            smtp=smtp_factory,
-            output_path=str(tmp_path),
-        ),
-        smtp_instances,
+def make_deps(tmp_path, fetch=None):
+    return Deps(
+        fetch=fetch or make_fetch({MARKETING_URL: FEED_OK, NEWS_URL: FEED_OK, ENTERTAINMENT_URL: FEED_OK}),
+        output_path=str(tmp_path),
     )
 
 
 def test_writes_index_html(tmp_path):
-    deps, _ = make_deps(tmp_path)
+    deps = make_deps(tmp_path)
 
     run_pipeline(make_sources(), make_config(), NOW_KST, deps)
 
@@ -130,15 +87,6 @@ def test_writes_index_html(tmp_path):
     assert SECTION_TITLES["entertainment"] in html
 
 
-def test_sends_email_once(tmp_path):
-    deps, smtp_instances = make_deps(tmp_path)
-
-    run_pipeline(make_sources(), make_config(), NOW_KST, deps)
-
-    assert len(smtp_instances) == 1
-    assert len(smtp_instances[0].sendmail_calls) == 1
-
-
 def test_section_with_all_sources_failed_renders_empty_message(tmp_path):
     sources = make_sources(
         entertainment=[{"name": "연예소스", "url": BROKEN_URL}]
@@ -146,19 +94,17 @@ def test_section_with_all_sources_failed_renders_empty_message(tmp_path):
     fetch = make_fetch(
         {MARKETING_URL: FEED_OK, NEWS_URL: FEED_OK, BROKEN_URL: FEED_BROKEN}
     )
-    deps, smtp_instances = make_deps(tmp_path, fetch=fetch)
+    deps = make_deps(tmp_path, fetch=fetch)
 
     digest = run_pipeline(sources, make_config(), NOW_KST, deps)
 
     entertainment_section = next(s for s in digest.sections if s.key == "entertainment")
     assert entertainment_section.items == []
 
-    # The run still completed fully: html written, email sent.
+    # The run still completed fully: html written.
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "오늘 수집된 소식이 없습니다" in html
     assert SECTION_TITLES["entertainment"] in html
-    assert len(smtp_instances) == 1
-    assert len(smtp_instances[0].sendmail_calls) == 1
 
     by_name = {status.name: status for status in digest.source_statuses}
     assert by_name["연예소스"].ok is False
@@ -179,7 +125,7 @@ def test_continues_when_one_item_fails(tmp_path, monkeypatch):
 
     monkeypatch.setattr(pipeline, "_clean_snippet", flaky_clean)
 
-    deps, smtp_instances = make_deps(tmp_path)
+    deps = make_deps(tmp_path)
 
     digest = run_pipeline(make_sources(), make_config(), NOW_KST, deps)
 
@@ -194,8 +140,6 @@ def test_continues_when_one_item_fails(tmp_path, monkeypatch):
 
     # The run still finished end to end.
     assert (tmp_path / "index.html").exists()
-    assert len(smtp_instances) == 1
-    assert len(smtp_instances[0].sendmail_calls) == 1
 
 
 def test_canonical_section_order_regardless_of_input_order(tmp_path):
@@ -212,7 +156,7 @@ def test_canonical_section_order_regardless_of_input_order(tmp_path):
             "marketing": SECTION_TITLES["marketing"],
         }
     )
-    deps, _ = make_deps(tmp_path)
+    deps = make_deps(tmp_path)
 
     digest = run_pipeline(scrambled_sources, scrambled_config, NOW_KST, deps)
 
@@ -226,7 +170,7 @@ def test_canonical_section_order_regardless_of_input_order(tmp_path):
 
 
 def test_items_show_feed_snippet(tmp_path):
-    deps, _ = make_deps(tmp_path)
+    deps = make_deps(tmp_path)
 
     digest = run_pipeline(make_sources(), make_config(), NOW_KST, deps)
 
@@ -240,34 +184,12 @@ def test_items_show_feed_snippet(tmp_path):
     assert any(item.summary.startswith("Summary of item") for item in all_items)
 
 
-def test_email_failure_does_not_abort_run(tmp_path):
-    """The dashboard (index.html) is the primary channel; email is
-    secondary. If the injected smtp's send raises, run_pipeline must still
-    return a Digest and index.html must still be written -- the run must
-    not raise, or the workflow's Pages-deploy steps would be skipped."""
-
-    def raising_smtp(host, port):
-        raise smtplib.SMTPException("could not connect to smtp.gmail.com")
-
-    deps, _ = make_deps(tmp_path)
-    deps.smtp = raising_smtp
-
-    digest = run_pipeline(make_sources(), make_config(), NOW_KST, deps)
-
-    assert digest is not None
-    assert isinstance(digest, pipeline.Digest)
-    index_path = tmp_path / "index.html"
-    assert index_path.exists()
-    html = index_path.read_text(encoding="utf-8")
-    assert SECTION_TITLES["marketing"] in html
-
-
 def test_javascript_url_is_neutralized(tmp_path):
     malicious_feed = FEED_OK.replace(
         "https://example.com/item1", "javascript:alert(1)"
     )
     fetch = make_fetch({MARKETING_URL: malicious_feed, NEWS_URL: FEED_OK, ENTERTAINMENT_URL: FEED_OK})
-    deps, _ = make_deps(tmp_path, fetch=fetch)
+    deps = make_deps(tmp_path, fetch=fetch)
 
     digest = run_pipeline(make_sources(), make_config(), NOW_KST, deps)
 

@@ -1,24 +1,24 @@
-"""Pipeline orchestration: collect -> render -> email.
+"""Pipeline orchestration: collect -> render.
 
-Wires feed collection, dashboard rendering, and the email digest into a
-single unattended run. ``run_pipeline`` is the testable core: every I/O
-boundary (feed fetch, SMTP, output directory) is injected via ``deps`` so
-tests never touch the network or filesystem outside a tmp dir. ``main()``
-builds the real collaborators from environment variables and the checked-in
-config files and is the entry point for ``python -m src.pipeline``.
+Wires feed collection and dashboard rendering into a single unattended run.
+``run_pipeline`` is the testable core: every I/O boundary (feed fetch,
+output directory) is injected via ``deps`` so tests never touch the network
+or filesystem outside a tmp dir. ``main()`` builds the real collaborators
+from the checked-in config files and is the entry point for
+``python -m src.pipeline``.
 
 Each item's displayed summary is the feed's own preview text (the RSS/Atom
 ``<description>`` / summary), stripped of HTML -- there is no article fetch
-and no AI summarization, so the run needs no API key.
+and no AI summarization, so the run needs no API key. Output is a single
+``index.html`` published to GitHub Pages; there is no email digest, so the
+run needs no secrets at all.
 """
 
 from __future__ import annotations
 
 import html
 import logging
-import os
 import re
-import smtplib
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -30,7 +30,6 @@ import httpx
 
 from src.collect import collect_section
 from src.config import SECTION_KEYS, load_config, load_sources
-from src.email_digest import build_email, send_email
 from src.models import Digest, Item, Section
 from src.render import render_dashboard
 
@@ -63,14 +62,11 @@ class Deps:
     bytes so each feed's own declared encoding (e.g. EUC-KR) is honored
     rather than httpx's charset guess; tests may still pass plain str
     fixtures.
-    ``smtp``: an smtplib.SMTP_SSL-shaped callable/class, passed to
-    send_email.
     ``output_path``: directory (str or Path) that index.html is written
     into; created if missing.
     """
 
     fetch: Callable[[str], bytes | str]
-    smtp: Callable
     output_path: str | Path
 
 
@@ -142,7 +138,7 @@ def _build_section(
 
 
 def run_pipeline(sources: dict, config: dict, now_kst: datetime, deps: Deps) -> Digest:
-    """Run one full pipeline pass: collect -> render -> email.
+    """Run one full pipeline pass: collect -> render -> write index.html.
 
     Sections are assembled in the canonical order marketing -> news ->
     entertainment (src.config.SECTION_KEYS), regardless of the iteration
@@ -163,22 +159,6 @@ def run_pipeline(sources: dict, config: dict, now_kst: datetime, deps: Deps) -> 
     output_dir.mkdir(parents=True, exist_ok=True)
     html_out = render_dashboard(digest)
     (output_dir / "index.html").write_text(html_out, encoding="utf-8")
-
-    subject, email_html = build_email(digest, config.get("dashboard_url", ""))
-    sender = os.environ.get("GMAIL_ADDRESS", "")
-    app_password = os.environ.get("GMAIL_APP_PASSWORD", "")
-    recipient = config.get("recipient", "")
-    try:
-        send_email(subject, email_html, sender, app_password, recipient, smtp=deps.smtp)
-    except Exception:
-        # The dashboard (index.html, just written above) is the primary
-        # channel; the email digest is secondary. A secondary-channel
-        # failure (SMTP down, bad credentials, etc.) must never abort the
-        # run or make main() exit non-zero -- that would skip the
-        # Pages-deploy steps in the workflow and take the primary channel
-        # down with it. Log it loudly and keep going.
-        logger.warning("Failed to send email digest; dashboard was still written", exc_info=True)
-        print("::warning::Failed to send email digest; dashboard was still written and deployed")
 
     return digest
 
@@ -201,7 +181,7 @@ def _http_fetch(url: str) -> bytes:
 
 
 def main() -> None:
-    """Build real deps from env vars + config files and run the pipeline."""
+    """Build real deps from config files and run the pipeline."""
     logging.basicConfig(level=logging.INFO)
 
     now_kst = datetime.now(KST)
@@ -209,11 +189,7 @@ def main() -> None:
     sources = load_sources(str(DEFAULT_SOURCES_PATH))
     config = load_config(str(DEFAULT_CONFIG_PATH))
 
-    deps = Deps(
-        fetch=_http_fetch,
-        smtp=smtplib.SMTP_SSL,
-        output_path=str(DEFAULT_OUTPUT_PATH),
-    )
+    deps = Deps(fetch=_http_fetch, output_path=str(DEFAULT_OUTPUT_PATH))
 
     run_pipeline(sources, config, now_kst, deps)
 

@@ -1,9 +1,10 @@
 """Tests for the GitHub Actions daily workflow (Task 8).
 
 These tests parse ``.github/workflows/daily.yml`` as YAML and assert on its
-structure: it must parse cleanly, run on the right cron schedule, support a
-manual ``workflow_dispatch`` trigger, and reference the two secrets the
-pipeline needs (``GMAIL_ADDRESS``, ``GMAIL_APP_PASSWORD``).
+structure: it must parse cleanly, run on the right cron schedule, and
+support a manual ``workflow_dispatch`` trigger. The pipeline publishes a
+web dashboard only (no email), so the workflow needs no repository
+secrets.
 
 Note: YAML parses the bare key ``on:`` as the Python boolean ``True`` (YAML
 1.1 treats ``on``/``off``/``yes``/``no`` as booleans). PyYAML's
@@ -54,7 +55,9 @@ def test_has_manual_dispatch() -> None:
     assert "workflow_dispatch" in on
 
 
-def test_workflow_references_secrets() -> None:
+def test_workflow_needs_no_secrets() -> None:
+    # The dashboard is published to GitHub Pages with the built-in
+    # GITHUB_TOKEN; there is no email digest, so no repository secrets are
+    # required. Guard against a secret sneaking back in unnoticed.
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
-    for secret in ("GMAIL_ADDRESS", "GMAIL_APP_PASSWORD"):
-        assert f"secrets.{secret}" in text, f"missing reference to secrets.{secret}"
+    assert "secrets." not in text
