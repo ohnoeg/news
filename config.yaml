@@ -1,0 +1,14 @@
+# 매일 트렌드·뉴스 대시보드 — 기본 설정
+# (운영하며 조정 가능. src/config.py의 load_config가 누락된 키는 기본값으로 채움)
+
+items_per_section: 6          # 섹션별 노출 개수
+recipient: oh_noeg@mindrepublic.co.kr   # 수신 메일
+send_hour_kst: 7               # 매일 발송 시각 (KST, 24h)
+
+# GitHub Pages 게시 후 실제 주소로 교체 (TODO: 저장소 설정 단계에서 확정)
+dashboard_url: "https://<github-username>.github.io/news-dashboard/"
+
+section_titles:
+  marketing: 마케팅·인플루언서
+  news: 종합 뉴스
+  entertainment: 연예

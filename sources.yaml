@@ -1,0 +1,31 @@
+# 섹션별 수집 소스 초안.
+# url은 Task 6(수집기 구현)에서 실제 RSS 주소로 확인/교체한다.
+# RSS가 없는 소스는 대체 수집 방식을 Task 6에서 결정한다.
+
+marketing:
+  - name: 캐릿
+    url: ""
+  - name: 모비인사이드
+    url: ""
+  - name: 오픈애즈
+    url: ""
+  - name: 아웃스탠딩
+    url: ""
+  - name: 더피알
+    url: ""
+  - name: 트렌드라이트
+    url: ""
+
+news:
+  - name: 연합뉴스
+    url: ""
+  - name: 주요 일간지 RSS
+    url: ""
+  - name: 네이버 뉴스 주요
+    url: ""
+
+entertainment:
+  - name: 연합뉴스 연예
+    url: ""
+  - name: 주요 연예/스포츠 매체 연예면
+    url: ""
