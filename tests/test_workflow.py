@@ -2,9 +2,8 @@
 
 These tests parse ``.github/workflows/daily.yml`` as YAML and assert on its
 structure: it must parse cleanly, run on the right cron schedule, support a
-manual ``workflow_dispatch`` trigger, and reference the three secrets the
-pipeline needs (``ANTHROPIC_API_KEY``, ``GMAIL_ADDRESS``,
-``GMAIL_APP_PASSWORD``).
+manual ``workflow_dispatch`` trigger, and reference the two secrets the
+pipeline needs (``GMAIL_ADDRESS``, ``GMAIL_APP_PASSWORD``).
 
 Note: YAML parses the bare key ``on:`` as the Python boolean ``True`` (YAML
 1.1 treats ``on``/``off``/``yes``/``no`` as booleans). PyYAML's
@@ -57,5 +56,5 @@ def test_has_manual_dispatch() -> None:
 
 def test_workflow_references_secrets() -> None:
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
-    for secret in ("ANTHROPIC_API_KEY", "GMAIL_ADDRESS", "GMAIL_APP_PASSWORD"):
+    for secret in ("GMAIL_ADDRESS", "GMAIL_APP_PASSWORD"):
         assert f"secrets.{secret}" in text, f"missing reference to secrets.{secret}"

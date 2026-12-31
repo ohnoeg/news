@@ -1,17 +1,23 @@
-"""Pipeline orchestration (Task 7): collect -> extract -> summarize -> render -> email.
+"""Pipeline orchestration: collect -> render -> email.
 
-Wires Tasks 2-6 (collect/extract/summarize/render/email_digest) into a single
-unattended run. ``run_pipeline`` is the testable core: every I/O boundary
-(feed/article fetch, Claude client, SMTP, output directory) is injected via
-``deps`` so tests never touch the network or filesystem outside a tmp dir.
-``main()`` builds the real collaborators from environment variables and the
-checked-in config files and is the entry point for ``python -m src.pipeline``.
+Wires feed collection, dashboard rendering, and the email digest into a
+single unattended run. ``run_pipeline`` is the testable core: every I/O
+boundary (feed fetch, SMTP, output directory) is injected via ``deps`` so
+tests never touch the network or filesystem outside a tmp dir. ``main()``
+builds the real collaborators from environment variables and the checked-in
+config files and is the entry point for ``python -m src.pipeline``.
+
+Each item's displayed summary is the feed's own preview text (the RSS/Atom
+``<description>`` / summary), stripped of HTML -- there is no article fetch
+and no AI summarization, so the run needs no API key.
 """
 
 from __future__ import annotations
 
+import html
 import logging
 import os
+import re
 import smtplib
 from dataclasses import dataclass
 from datetime import datetime
@@ -20,16 +26,13 @@ from typing import Callable
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-import anthropic
 import httpx
 
 from src.collect import collect_section
 from src.config import SECTION_KEYS, load_config, load_sources
 from src.email_digest import build_email, send_email
-from src.extract import extract_body
 from src.models import Digest, Item, Section
 from src.render import render_dashboard
-from src.summarize import summarize_item
 
 logger = logging.getLogger(__name__)
 
@@ -47,19 +50,19 @@ _FETCH_TIMEOUT_SECONDS = 10.0
 
 _ALLOWED_URL_SCHEMES = {"http", "https"}
 
+_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+
 
 @dataclass
 class Deps:
     """Injected collaborators for a pipeline run.
 
-    ``fetch``: url (str) -> response body (bytes, or str -- both are
-    accepted by feedparser.parse and trafilatura.extract). The production
-    fetch (``_http_fetch``) returns raw bytes so each document's own
-    declared encoding (e.g. EUC-KR) is honored rather than httpx's charset
-    guess; tests may still pass plain str fixtures. Shared by collect
-    (feeds) and extract (article HTML).
-    ``claude_client``: an Anthropic-SDK-shaped client, passed to
-    summarize_item.
+    ``fetch``: url (str) -> feed body (bytes, or str -- both accepted by
+    feedparser.parse). The production fetch (``_http_fetch``) returns raw
+    bytes so each feed's own declared encoding (e.g. EUC-KR) is honored
+    rather than httpx's charset guess; tests may still pass plain str
+    fixtures.
     ``smtp``: an smtplib.SMTP_SSL-shaped callable/class, passed to
     send_email.
     ``output_path``: directory (str or Path) that index.html is written
@@ -67,7 +70,6 @@ class Deps:
     """
 
     fetch: Callable[[str], bytes | str]
-    claude_client: object
     smtp: Callable
     output_path: str | Path
 
@@ -85,28 +87,36 @@ def _sanitize_url(url: str) -> str:
     return url if scheme in _ALLOWED_URL_SCHEMES else ""
 
 
-def _process_item(item: Item, deps: Deps) -> Item:
-    """Run extract + summarize for one item.
+def _clean_snippet(text: str) -> str:
+    """Turn a feed's raw summary into plain display text.
 
-    extract_body/summarize_item are documented to never raise on their own
-    (API/fetch failures degrade gracefully inside them), but this loop must
-    survive even an unanticipated exception from either call without taking
-    the rest of the run down with it. On a surprise failure the item simply
-    keeps whatever summary it has (falling back to raw_summary) and is
-    flagged summary_limited=True, same as the documented fallback paths.
+    Strips any HTML tags the feed included, unescapes entities, and
+    collapses runs of whitespace. Returns "" for empty/None input.
+    """
+    if not text:
+        return ""
+    no_tags = _TAG_RE.sub(" ", text)
+    unescaped = html.unescape(no_tags)
+    return _WS_RE.sub(" ", unescaped).strip()
+
+
+def _process_item(item: Item) -> Item:
+    """Set the item's display summary from the feed's own preview text and
+    sanitize its link. No article fetch, no AI summarization.
+
+    Building the snippet from a plain string essentially never raises, but
+    the per-item loop must survive even an unanticipated failure without
+    taking the rest of the run down with it: on a surprise error the item
+    falls back to its raw summary and is flagged summary_limited=True.
     """
     try:
-        item.body = extract_body(item.url, deps.fetch)
+        item.summary = _clean_snippet(item.raw_summary)
     except Exception:
-        logger.exception("Unexpected error extracting body for %r", item.url)
-        item.body = None
-
-    try:
-        summarize_item(item, deps.claude_client)
-    except Exception:
-        logger.exception("Unexpected error summarizing %r", item.url)
-        item.summary = item.summary or item.raw_summary
+        logger.exception("Unexpected error building summary for %r", item.url)
+        item.summary = item.raw_summary
         item.summary_limited = True
+    else:
+        item.summary_limited = False
 
     item.url = _sanitize_url(item.url)
     return item
@@ -126,13 +136,13 @@ def _build_section(
     section_sources = sources.get(key, [])
 
     items, statuses = collect_section(section_sources, key, now_kst, limit, deps.fetch)
-    processed_items = [_process_item(item, deps) for item in items]
+    processed_items = [_process_item(item) for item in items]
 
     return Section(key=key, title=title, items=processed_items), statuses
 
 
 def run_pipeline(sources: dict, config: dict, now_kst: datetime, deps: Deps) -> Digest:
-    """Run one full pipeline pass: collect -> extract -> summarize -> render -> email.
+    """Run one full pipeline pass: collect -> render -> email.
 
     Sections are assembled in the canonical order marketing -> news ->
     entertainment (src.config.SECTION_KEYS), regardless of the iteration
@@ -151,8 +161,8 @@ def run_pipeline(sources: dict, config: dict, now_kst: datetime, deps: Deps) -> 
 
     output_dir = Path(deps.output_path)
     output_dir.mkdir(parents=True, exist_ok=True)
-    html = render_dashboard(digest)
-    (output_dir / "index.html").write_text(html, encoding="utf-8")
+    html_out = render_dashboard(digest)
+    (output_dir / "index.html").write_text(html_out, encoding="utf-8")
 
     subject, email_html = build_email(digest, config.get("dashboard_url", ""))
     sender = os.environ.get("GMAIL_ADDRESS", "")
@@ -176,10 +186,9 @@ def run_pipeline(sources: dict, config: dict, now_kst: datetime, deps: Deps) -> 
 def _http_fetch(url: str) -> bytes:
     """Production fetch: a plain GET with a sensible timeout and User-Agent.
 
-    Returns the raw response bytes (not ``.text``) so downstream parsers
-    (feedparser.parse, trafilatura.extract) can honor the document's own
-    declared encoding (e.g. EUC-KR feeds/pages) instead of httpx's charset
-    guess, which avoids mojibake on Korean-language sources.
+    Returns the raw response bytes (not ``.text``) so feedparser.parse can
+    honor the feed's own declared encoding (e.g. EUC-KR feeds) instead of
+    httpx's charset guess, which avoids mojibake on Korean-language sources.
     """
     response = httpx.get(
         url,
@@ -202,7 +211,6 @@ def main() -> None:
 
     deps = Deps(
         fetch=_http_fetch,
-        claude_client=anthropic.Anthropic(),
         smtp=smtplib.SMTP_SSL,
         output_path=str(DEFAULT_OUTPUT_PATH),
     )

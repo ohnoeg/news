@@ -1,5 +1,7 @@
-"""Tests for src.pipeline: run_pipeline (collect -> extract -> summarize ->
-render -> email), wiring Tasks 2-6 into a single unattended run."""
+"""Tests for src.pipeline: run_pipeline (collect -> render -> email),
+wiring feed collection, rendering, and the email digest into one unattended
+run. Item summaries come from each feed's own preview text (no article
+fetch, no AI summarization)."""
 
 from __future__ import annotations
 
@@ -7,8 +9,6 @@ import smtplib
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
-
-import pytest
 
 import src.pipeline as pipeline
 from src.pipeline import Deps, run_pipeline
@@ -20,7 +20,6 @@ NOW_KST = datetime(2026, 12, 31, 12, 0, 0, tzinfo=KST)
 
 FEED_OK = (FIXTURES_DIR / "feed_ok.xml").read_text(encoding="utf-8")
 FEED_BROKEN = (FIXTURES_DIR / "feed_broken.xml").read_text(encoding="utf-8")
-ARTICLE_HTML = (FIXTURES_DIR / "article.html").read_text(encoding="utf-8")
 
 MARKETING_URL = "https://feeds.example.com/marketing"
 NEWS_URL = "https://feeds.example.com/news"
@@ -58,8 +57,9 @@ def make_sources(**overrides):
 
 def make_fetch(feed_map):
     """Fake fetch(url) -> str: feed URLs resolve via feed_map (an Exception
-    value raises instead of returning), any other URL (i.e. an article link
-    harvested from a feed) returns a fixed article HTML body."""
+    value raises instead of returning). Only feed URLs are ever fetched --
+    the pipeline no longer fetches article pages -- so any other URL yields
+    an empty body."""
 
     def fetch(url: str) -> str:
         if url in feed_map:
@@ -67,30 +67,9 @@ def make_fetch(feed_map):
             if isinstance(value, Exception):
                 raise value
             return value
-        return ARTICLE_HTML
+        return ""
 
     return fetch
-
-
-class FakeMessages:
-    def __init__(self, text="고정된 요약 텍스트입니다. 두 번째 줄입니다."):
-        self.text = text
-
-    def create(self, **kwargs):
-        class _Block:
-            def __init__(self, text):
-                self.text = text
-
-        class _Message:
-            def __init__(self, text):
-                self.content = [_Block(text)]
-
-        return _Message(self.text)
-
-
-class FakeClaudeClient:
-    def __init__(self, text="고정된 요약 텍스트입니다. 두 번째 줄입니다."):
-        self.messages = FakeMessages(text)
 
 
 class FakeSMTP:
@@ -126,12 +105,11 @@ def make_smtp_factory():
     return factory, instances
 
 
-def make_deps(tmp_path, fetch=None, claude_client=None, smtp=None):
+def make_deps(tmp_path, fetch=None, smtp=None):
     smtp_factory, smtp_instances = (smtp or make_smtp_factory())
     return (
         Deps(
             fetch=fetch or make_fetch({MARKETING_URL: FEED_OK, NEWS_URL: FEED_OK, ENTERTAINMENT_URL: FEED_OK}),
-            claude_client=claude_client or FakeClaudeClient(),
             smtp=smtp_factory,
             output_path=str(tmp_path),
         ),
@@ -186,22 +164,20 @@ def test_section_with_all_sources_failed_renders_empty_message(tmp_path):
     assert by_name["연예소스"].ok is False
 
 
-def test_continues_when_one_item_summary_fails(tmp_path, monkeypatch):
-    """Even if summarize_item itself raises unexpectedly for one item (not
-    just the Claude client, which summarize_item already handles
-    internally), the run must still complete and that item must be left
-    with summary_limited=True."""
+def test_continues_when_one_item_fails(tmp_path, monkeypatch):
+    """Even if building one item's summary raises unexpectedly, the run must
+    still complete and that item must be left with summary_limited=True and
+    its raw feed summary as a fallback."""
+    real_clean = pipeline._clean_snippet
     call_count = {"n": 0}
 
-    def flaky_summarize(item, client, model="claude-haiku-4-5-20251001"):
+    def flaky_clean(text):
         call_count["n"] += 1
         if call_count["n"] == 1:
-            raise RuntimeError("unexpected summarizer crash")
-        item.summary = "정상 요약입니다."
-        item.summary_limited = False
-        return item
+            raise RuntimeError("unexpected crash building snippet")
+        return real_clean(text)
 
-    monkeypatch.setattr(pipeline, "summarize_item", flaky_summarize)
+    monkeypatch.setattr(pipeline, "_clean_snippet", flaky_clean)
 
     deps, smtp_instances = make_deps(tmp_path)
 
@@ -210,7 +186,10 @@ def test_continues_when_one_item_summary_fails(tmp_path, monkeypatch):
     all_items = [item for section in digest.sections for item in section.items]
     assert len(all_items) > 1  # run completed across all sections, not aborted
 
-    crashed_items = [item for item in all_items if item.summary_limited and item.summary == item.raw_summary]
+    crashed_items = [
+        item for item in all_items
+        if item.summary_limited and item.summary == item.raw_summary
+    ]
     assert len(crashed_items) == 1
 
     # The run still finished end to end.
@@ -246,7 +225,7 @@ def test_canonical_section_order_regardless_of_input_order(tmp_path):
     assert marketing_idx < news_idx < entertainment_idx
 
 
-def test_items_are_extracted_and_summarized(tmp_path):
+def test_items_show_feed_snippet(tmp_path):
     deps, _ = make_deps(tmp_path)
 
     digest = run_pipeline(make_sources(), make_config(), NOW_KST, deps)
@@ -254,10 +233,11 @@ def test_items_are_extracted_and_summarized(tmp_path):
     all_items = [item for section in digest.sections for item in section.items]
     assert len(all_items) > 0
     for item in all_items:
-        assert item.body is not None
-        assert "역대 최대치를 기록했다" in item.body
-        assert item.summary == "고정된 요약 텍스트입니다. 두 번째 줄입니다."
+        assert item.summary == pipeline._clean_snippet(item.raw_summary)
         assert item.summary_limited is False
+        assert item.body is None  # no article fetch happened
+    # the feed's own <description> text is what shows
+    assert any(item.summary.startswith("Summary of item") for item in all_items)
 
 
 def test_email_failure_does_not_abort_run(tmp_path):
